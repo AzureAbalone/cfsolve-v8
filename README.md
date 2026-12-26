@@ -1,17 +1,22 @@
 
 <p align="center">
   <a name="top"></a>
+  <a href="https://proofofbot.de">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="images/logo-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="images/logo.svg" />
     <img src="images/logo.svg" alt="Cloudflare Challenge Solver" width="468" />
   </picture>
+  </a>
 
+  <a href="https://proofofbot.de">
 
   <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://api.proofofbot.de/v1/badge/stats-dark.svg">
   <img alt="Last 24 hours" src="https://api.proofofbot.de/v1/badge/stats.svg">
 </picture>
+  </a>
+
 </p>
 
 
