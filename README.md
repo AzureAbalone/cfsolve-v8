@@ -29,11 +29,10 @@
 ## Highlights
 
 > [!TIP]
-> 🎁 **Christmas Special! I'm hosting a free API!**
+> 🎁 **Free API! I'm hosting a free API!**
 >
 > I'm running a public load test for a bit. Feel free to try it out on your own sites!
 >
-> `ck_qk1KkJRInThwwRFPh_ikd3Sn1vKjWXvLagaFvec5MLUHeV1l`
 >
 > [Documentation](https://proofofbot.de/) · [Live Stats](https://stats.proofofbot.de/) · [Discord](https://discord.gg/PQQUNm7CJa)
 
