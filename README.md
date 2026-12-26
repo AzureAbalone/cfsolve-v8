@@ -1,3 +1,4 @@
+
 <p align="center">
   <a name="top"></a>
   <picture>
@@ -5,7 +6,14 @@
     <source media="(prefers-color-scheme: light)" srcset="images/logo.svg" />
     <img src="images/logo.svg" alt="Cloudflare Challenge Solver" width="468" />
   </picture>
+
+
+  <picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://api.proofofbot.de/v1/badge/stats-dark.svg">
+  <img alt="Last 24 hours" src="https://api.proofofbot.de/v1/badge/stats.svg">
+</picture>
 </p>
+
 
 <p align="center">
   <a href="https://github.com/proofofbots/cloudflare-challenge-solver/releases/latest"><img src="https://img.shields.io/github/v/release/proofofbots/cloudflare-challenge-solver?label=release" alt="Latest release" /></a>
@@ -26,9 +34,11 @@
   <a href="#limitations">Limits</a>
 </p>
 
+  <img alt="" src="https://api.proofofbot.de/v1/badge/views/cloudflare-challenge-solver.svg?hide=1">
 
 
-## (FREE) API Hosted by me
+## Free public solving API 
+Hosted by the community, for free, without a signup.
 <p align="center">
     <a href="https://proofofbot.de">
         <img src="images/api.png" alt="ProofOfBot.de API" width="728"/>
