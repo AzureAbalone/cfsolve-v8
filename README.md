@@ -26,15 +26,25 @@
   <a href="#limitations">Limits</a>
 </p>
 
+
+
+## (FREE) API Hosted by me
+<p align="center">
+    <a href="https://proofofbot.de">
+        <img src="images/api.png" alt="ProofOfBot.de API" width="728"/>
+    </a>
+</p>
+
+<p align="center">
+  <a href="https://proofofbot.de">Documentation</a> ·
+  <a href="https://stats.proofofbot.de">Live Stats</a> ·
+  <a href="https://discord.gg/PQQUNm7CJa">Discord</a>
+</p>
+
+
+
 ## Highlights
 
-> [!TIP]
-> 🎁 **Free API! I'm hosting a free API!**
->
-> I'm running a public load test for a bit. Feel free to try it out on your own sites!
->
->
-> [Documentation](https://proofofbot.de/) · [Live Stats](https://stats.proofofbot.de/) · [Discord](https://discord.gg/PQQUNm7CJa)
 
 - Use `cf-solve` on the command line or `research_cf` in Rust.
 - Each concurrent solve has its own V8 isolate, cookie jar and browser fingerprint.
