@@ -107,6 +107,26 @@ Cargo writes the binaries to `target/release/`.
 
 </details>
 
+<details>
+<summary><a name="packages"></a><strong>Node and Python</strong> &nbsp;·&nbsp; Native packages</summary>
+<br>
+
+**Node** (18 or newer)
+
+```sh
+npm install "https://github.com/proofofbots/cloudflare-challenge-solver/releases/latest/download/cloudflare-challenge-solver-node-$(uname -s)-$(uname -m).tgz"
+```
+
+On Windows, the file is `cloudflare-challenge-solver-node-Windows-x86_64.tgz`.
+
+**Python** (3.9 or newer)
+
+```sh
+pip install --no-index --find-links https://proofofbots.github.io/cloudflare-challenge-solver/ cloudflare-challenge-solver
+```
+
+</details>
+
 ## Reference
 
 <details>
@@ -266,6 +286,36 @@ let options = research_cf::Options::new(url).with_transport(std::sync::Arc::new(
 ```sh
 CF_CURL_PROXY=socks5h://127.0.0.1:1080 cargo run --release --example curl_transport -- https://uam.proofofbot.de/
 ```
+
+</details>
+
+<details>
+<summary><a name="node-python"></a><strong>Node and Python</strong> &nbsp;·&nbsp; Same solver, no CLI</summary>
+<br>
+
+**Node**
+
+```js
+const { solve } = require('cloudflare-challenge-solver');
+
+const outcome = await solve('https://uam.proofofbot.de/', { proxy: 'socks5h://user:pass@host:1080', detectCountry: true });
+console.log(outcome.status, outcome.cookieHeader, outcome.userAgent);
+
+const { turnstile } = await solve('https://api.proofofbot.de/test/turnstile/login', { sitekey: '0x4AAAAAAGtnZwlh62xwDwBR', action: 'login' });
+```
+
+**Python**
+
+```python
+import cloudflare_challenge_solver as solver
+
+outcome = solver.solve("https://uam.proofofbot.de/", proxy="socks5h://user:pass@host:1080", detect_country=True)
+print(outcome["status"], outcome["cookie_header"], outcome["user_agent"])
+
+outcome = await solver.solve_async("https://api.proofofbot.de/test/turnstile/basic", turnstile=True)
+```
+
+Options are the CLI flags without the dashes: camelCase in Node, snake_case in Python. The result has the same fields as `cf-solve --json`, and the seed comes back as a string so it survives JavaScript numbers. Each solve runs on its own thread, so Node's event loop keeps running and Python releases the GIL. A failed solve rejects the promise or raises `RuntimeError`.
 
 </details>
 
