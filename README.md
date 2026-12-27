@@ -27,12 +27,13 @@
 </p>
 
 <p align="center">
-  Solves Cloudflare Managed Challenges and Turnstile widgets without a browser.
+  Solves Cloudflare Managed Challenges and Turnstile locally.<br>
+  <strong>No browser. No API key. No account.</strong>
 </p>
 
 <p align="center">
-  <strong><a href="#usage">Node.js on npm</a></strong> ·
-  <strong><a href="#python">Python on PyPI</a></strong> ·
+  <strong><a href="https://npmjs.com/package/cloudflare-challenge-solver">Node.js on npm</a></strong> ·
+  <strong><a href="https://pypi.org/project/cloudflare-challenge-solver/">Python on PyPI</a></strong> ·
   <a href="#install">CLI</a> ·
   <a href="#library">Rust</a> ·
   <a href="#reference">Reference</a> ·
@@ -44,11 +45,7 @@
 
 ## Usage
 
-Both packages run locally. **No browser, API key or account required.**
-
-The first call downloads the solver for your platform. Later calls use the cached copy.
-
-**Node.js 22.13+** &nbsp;·&nbsp; `npm install cloudflare-challenge-solver`
+**Node.js 22.13+** · [npm docs](https://npmjs.com/package/cloudflare-challenge-solver) · `npm install cloudflare-challenge-solver`
 
 ```js
 import { turnstile } from 'cloudflare-challenge-solver'
@@ -57,9 +54,7 @@ const { token } = await turnstile('https://api.proofofbot.de/test/turnstile/basi
 console.log(token)
 ```
 
-<a name="python"></a>
-
-**Python 3.10+** &nbsp;·&nbsp; `python -m pip install cloudflare-challenge-solver`
+**Python 3.10+** · [PyPI docs](https://pypi.org/project/cloudflare-challenge-solver/) · `python -m pip install cloudflare-challenge-solver`
 
 ```python
 from cloudflare_challenge_solver import turnstile
@@ -68,13 +63,9 @@ result = turnstile("https://api.proofofbot.de/test/turnstile/basic")
 print(result["token"])
 ```
 
-Both examples use [our Turnstile demo](https://api.proofofbot.de/test/turnstile/basic).
+The first call downloads and caches the solver for your platform.
 
-[Supported platforms](#packages) · [Package reference](#node-python)
-
-## Free public solving API
-
-The community also hosts a free API. No signup required.
+## Free hosted API · No signup
 
 <p align="center">
   <a href="https://proofofbot.de">
@@ -95,8 +86,6 @@ The community also hosts a free API. No signup required.
 - On an Apple M3, [median solve time](#benchmarks) was **1.7 s** without proof of work and **2.6 s** with a checkbox.
 
 ## Install
-
-For npm and PyPI, see [Usage](#usage). For the CLI, download a binary or build from source.
 
 [Download the latest release](https://github.com/proofofbots/cloudflare-challenge-solver/releases/latest) for Linux (x86-64 or ARM64), macOS (Apple silicon) or Windows (x86-64).
 
@@ -137,20 +126,26 @@ Cargo writes the binaries to `target/release/`.
 
 </details>
 
+## Reference
+
 <details>
-<summary><a name="packages"></a><strong>Node.js and Python</strong> &nbsp;·&nbsp; Supported platforms</summary>
+<summary><a name="node-python"></a><strong>Node.js and Python</strong> &nbsp;·&nbsp; Package docs and supported platforms</summary>
+
+[JavaScript on npm](https://npmjs.com/package/cloudflare-challenge-solver) · [Python on PyPI](https://pypi.org/project/cloudflare-challenge-solver/)
+
+The package READMEs cover the local HTTP server, options, return values, errors and updates. JavaScript uses `camelCase` for result fields and Python uses `snake_case`. Both packages report errors through `SolverError`.
+
+<a name="packages"></a>
 
 | Platform | Architecture |
 | --- | --- |
 | macOS | Apple silicon |
-| Linux (glibc 2.34 or newer) | x86-64, ARM64 |
+| Linux (glibc 2.34+) | x86-64, ARM64 |
 | Windows | x86-64 |
 
-Neither package depends on other npm or PyPI packages at runtime. Each package version pins a solver release and verifies the download against its SHA-256 hash.
+Both packages verify the download against the pinned SHA-256 hash and reuse the cached solver.
 
 </details>
-
-## Reference
 
 <details>
 <summary><a name="command-line"></a><strong>Command line</strong> &nbsp;·&nbsp; Examples</summary>
@@ -309,21 +304,6 @@ let options = research_cf::Options::new(url).with_transport(std::sync::Arc::new(
 ```sh
 CF_CURL_PROXY=socks5h://127.0.0.1:1080 cargo run --release --example curl_transport -- https://uam.proofofbot.de/
 ```
-
-</details>
-
-<details>
-<summary><a name="node-python"></a><strong>Node.js and Python</strong> &nbsp;·&nbsp; Package reference</summary>
-
-| Package details | Node.js | Python |
-| --- | --- | --- |
-| Minimum version | 22.13 | 3.10 |
-| Package | `cloudflare-challenge-solver` | `cloudflare-challenge-solver` |
-| Import name | `cloudflare-challenge-solver` | `cloudflare_challenge_solver` |
-| Result fields | camelCase | snake_case |
-| Package errors | `SolverError` | `SolverError` |
-
-See [Usage](#usage) for both examples.
 
 </details>
 
