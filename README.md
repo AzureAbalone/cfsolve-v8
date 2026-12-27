@@ -1,24 +1,22 @@
-
 <p align="center">
   <a name="top"></a>
   <a href="https://proofofbot.de">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="images/logo-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="images/logo.svg" />
-    <img src="images/logo.svg" alt="Cloudflare Challenge Solver" width="468" />
-  </picture>
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="images/logo-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="images/logo.svg" />
+      <img src="images/logo.svg" alt="Cloudflare Challenge Solver" width="468" />
+    </picture>
   </a>
-
-  <a href="https://proofofbot.de">
-
-  <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://api.proofofbot.de/v1/badge/stats-dark.svg">
-  <img alt="Last 24 hours" src="https://api.proofofbot.de/v1/badge/stats.svg">
-</picture>
-  </a>
-
 </p>
 
+<p align="center">
+  <a href="https://proofofbot.de">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.proofofbot.de/v1/badge/stats-dark.svg" />
+      <img alt="Last 24 hours" src="https://api.proofofbot.de/v1/badge/stats.svg" />
+    </picture>
+  </a>
+</p>
 
 <p align="center">
   <a href="https://github.com/proofofbots/cloudflare-challenge-solver/releases/latest"><img src="https://img.shields.io/github/v/release/proofofbots/cloudflare-challenge-solver?label=release" alt="Latest release" /></a>
@@ -33,40 +31,72 @@
 </p>
 
 <p align="center">
-  <a href="#install">Install</a> ·
+  <strong><a href="#usage">Node.js on npm</a></strong> ·
+  <strong><a href="#python">Python on PyPI</a></strong> ·
+  <a href="#install">CLI</a> ·
+  <a href="#library">Rust</a> ·
   <a href="#reference">Reference</a> ·
   <a href="#benchmarks">Benchmarks</a> ·
   <a href="#limitations">Limits</a>
 </p>
 
-  <img alt="" src="https://api.proofofbot.de/v1/badge/views/cloudflare-challenge-solver.svg?hide=1">
+<img alt="" src="https://api.proofofbot.de/v1/badge/views/cloudflare-challenge-solver.svg?hide=1">
 
+## Usage
 
-## Free public solving API 
-Hosted by the community, for free, without a signup.
+Both packages run locally. **No browser, API key or account required.**
+
+The first call downloads the solver for your platform. Later calls use the cached copy.
+
+**Node.js 22.13+** &nbsp;·&nbsp; `npm install cloudflare-challenge-solver`
+
+```js
+import { turnstile } from 'cloudflare-challenge-solver'
+
+const { token } = await turnstile('https://api.proofofbot.de/test/turnstile/basic')
+console.log(token)
+```
+
+<a name="python"></a>
+
+**Python 3.10+** &nbsp;·&nbsp; `python -m pip install cloudflare-challenge-solver`
+
+```python
+from cloudflare_challenge_solver import turnstile
+
+result = turnstile("https://api.proofofbot.de/test/turnstile/basic")
+print(result["token"])
+```
+
+Both examples use [our Turnstile demo](https://api.proofofbot.de/test/turnstile/basic).
+
+[Supported platforms](#packages) · [Package reference](#node-python)
+
+## Free public solving API
+
+The community also hosts a free API. No signup required.
+
 <p align="center">
-    <a href="https://proofofbot.de">
-        <img src="images/api.png" alt="ProofOfBot.de API" width="728"/>
-    </a>
+  <a href="https://proofofbot.de">
+    <img src="images/api.png" alt="ProofOfBot.de API" width="728" />
+  </a>
 </p>
 
 <p align="center">
   <a href="https://proofofbot.de">Documentation</a> ·
-  <a href="https://stats.proofofbot.de">Live Stats</a> ·
+  <a href="https://stats.proofofbot.de">Live stats</a> ·
   <a href="https://discord.gg/PQQUNm7CJa">Discord</a>
 </p>
 
-
-
 ## Highlights
-
 
 - Use `cf-solve` on the command line or `research_cf` in Rust.
 - Each concurrent solve has its own V8 isolate, cookie jar and browser fingerprint.
 - On an Apple M3, [median solve time](#benchmarks) was **1.7 s** without proof of work and **2.6 s** with a checkbox.
 
-
 ## Install
+
+For npm and PyPI, see [Usage](#usage). For the CLI, download a binary or build from source.
 
 [Download the latest release](https://github.com/proofofbots/cloudflare-challenge-solver/releases/latest) for Linux (x86-64 or ARM64), macOS (Apple silicon) or Windows (x86-64).
 
@@ -108,29 +138,22 @@ Cargo writes the binaries to `target/release/`.
 </details>
 
 <details>
-<summary><a name="packages"></a><strong>Node and Python</strong> &nbsp;·&nbsp; Native packages</summary>
-<br>
+<summary><a name="packages"></a><strong>Node.js and Python</strong> &nbsp;·&nbsp; Supported platforms</summary>
 
-**Node** (18 or newer)
+| Platform | Architecture |
+| --- | --- |
+| macOS | Apple silicon |
+| Linux (glibc 2.34 or newer) | x86-64, ARM64 |
+| Windows | x86-64 |
 
-```sh
-npm install "https://github.com/proofofbots/cloudflare-challenge-solver/releases/latest/download/cloudflare-challenge-solver-node-$(uname -s)-$(uname -m).tgz"
-```
-
-On Windows, the file is `cloudflare-challenge-solver-node-Windows-x86_64.tgz`.
-
-**Python** (3.9 or newer)
-
-```sh
-pip install --no-index --find-links https://proofofbots.github.io/cloudflare-challenge-solver/ cloudflare-challenge-solver
-```
+Neither package depends on other npm or PyPI packages at runtime. Each package version pins a solver release and verifies the download against its SHA-256 hash.
 
 </details>
 
 ## Reference
 
 <details>
-<summary><a name="usage"></a><strong>Command line</strong> &nbsp;·&nbsp; Examples</summary>
+<summary><a name="command-line"></a><strong>Command line</strong> &nbsp;·&nbsp; Examples</summary>
 <br>
 
 **Response body**
@@ -290,32 +313,17 @@ CF_CURL_PROXY=socks5h://127.0.0.1:1080 cargo run --release --example curl_transp
 </details>
 
 <details>
-<summary><a name="node-python"></a><strong>Node and Python</strong> &nbsp;·&nbsp; Same solver, no CLI</summary>
-<br>
+<summary><a name="node-python"></a><strong>Node.js and Python</strong> &nbsp;·&nbsp; Package reference</summary>
 
-**Node**
+| Package details | Node.js | Python |
+| --- | --- | --- |
+| Minimum version | 22.13 | 3.10 |
+| Package | `cloudflare-challenge-solver` | `cloudflare-challenge-solver` |
+| Import name | `cloudflare-challenge-solver` | `cloudflare_challenge_solver` |
+| Result fields | camelCase | snake_case |
+| Package errors | `SolverError` | `SolverError` |
 
-```js
-const { solve } = require('cloudflare-challenge-solver');
-
-const outcome = await solve('https://uam.proofofbot.de/', { proxy: 'socks5h://user:pass@host:1080', detectCountry: true });
-console.log(outcome.status, outcome.cookieHeader, outcome.userAgent);
-
-const { turnstile } = await solve('https://api.proofofbot.de/test/turnstile/login', { sitekey: '0x4AAAAAAGtnZwlh62xwDwBR', action: 'login' });
-```
-
-**Python**
-
-```python
-import cloudflare_challenge_solver as solver
-
-outcome = solver.solve("https://uam.proofofbot.de/", proxy="socks5h://user:pass@host:1080", detect_country=True)
-print(outcome["status"], outcome["cookie_header"], outcome["user_agent"])
-
-outcome = await solver.solve_async("https://api.proofofbot.de/test/turnstile/basic", turnstile=True)
-```
-
-Options are the CLI flags without the dashes: camelCase in Node, snake_case in Python. The result has the same fields as `cf-solve --json`, and the seed comes back as a string so it survives JavaScript numbers. Each solve runs on its own thread, so Node's event loop keeps running and Python releases the GIL. A failed solve rejects the promise or raises `RuntimeError`.
+See [Usage](#usage) for both examples.
 
 </details>
 
@@ -383,7 +391,7 @@ On Linux, `build.rs` wraps ICU’s `TimeZone::createDefault`. The symbol include
 
 ## Contributions
 
-Help package the project for npm, PyPI or Go and automate releases. [Open an issue](https://github.com/proofofbots/cloudflare-challenge-solver/issues) or [join Discord](https://discord.gg/PQQUNm7CJa).
+Help with Go packaging or release automation is welcome. [Open an issue](https://github.com/proofofbots/cloudflare-challenge-solver/issues) or [join Discord](https://discord.gg/PQQUNm7CJa).
 
 If you use this project, please consider [linking back to the repository](https://github.com/proofofbots/cloudflare-challenge-solver).
 
