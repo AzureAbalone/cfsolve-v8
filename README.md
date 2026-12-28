@@ -113,6 +113,9 @@ cf-solve https://tools.ozeu.net/ --wait 40 --clearance-only  # stops as soon as 
 
 ## Parallel server
 
+See [docs/parallel-server.md](docs/parallel-server.md) for the full API, independence and
+deployment details.
+
 Build and run the HTTP server:
 
 ```sh
