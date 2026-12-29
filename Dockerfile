@@ -18,6 +18,7 @@ COPY .cargo ./.cargo
 COPY Cargo.toml Cargo.lock build.rs ./
 COPY src ./src
 COPY data ./data
+COPY profiles ./profiles
 
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/src/target \
