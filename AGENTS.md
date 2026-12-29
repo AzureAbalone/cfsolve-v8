@@ -500,9 +500,11 @@ cargo build --release --bin cf-solve --bin cf-server
 - Keep the `CF_DUMP_FO` / `CF_DUMP_KEYS` hooks (they are small and only active when the env vars
   are set).
 - Keep our fork's `README.md` and `.github/workflows/release.yml` on conflict (`git checkout --ours`
-  then `git add`); take the union of `.gitignore`. Upstream adds `bindings/` (node/python),
-  `public/` and `images/api.png` — they come along with the merge and are not part of the fork's
-  release workflow.
+  then `git add`); take the union of `.gitignore`.
+- Upstream carries extras we do not ship (`bindings/` node/python, `public/` dashboard,
+  `images/api.png`). After a merge, drop them: `git rm -r bindings public images/api.png`.
+  Upstream is a reference for the solver fixes only — the fork keeps its own CLI, docs and
+  workflows.
 - `git remote -v` should show `origin` = this repo and `upstream` = proofofbots.
 - After pushing a merged fix, trigger the monitor and watch it confirm on CI:
   ```sh

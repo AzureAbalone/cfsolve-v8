@@ -9,6 +9,4 @@ target/
 proxies.txt
 *.har
 reference/
-*.node
 __pycache__/
-*.whl
