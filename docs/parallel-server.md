@@ -11,7 +11,9 @@ Every request gets:
 - its own OS thread (16 MiB stack), V8 isolate and synthetic browser environment;
 - its own identity, machine state, cookie jar, seed and challenge session;
 - a fresh HTTP connection pool and TLS session;
-- a concurrency permit from `CF_CONCURRENCY`, so one request cannot starve the others.
+- a concurrency permit from `CF_CONCURRENCY`, so one request cannot starve the others. A
+  `/solve-many` batch acquires one permit per concurrent job (up to its `concurrency`), so the cap
+  holds for batches too.
 
 The only shared resource is the immutable V8 snapshot/runtime and the network runtime. There is no
 shared cookie jar or mutable session between requests. A request that fails, times out, or is
@@ -38,6 +40,9 @@ CF_LISTEN=127.0.0.1:8080 CF_CONCURRENCY=4 ./target/release/cf-server
 Each solve runs in a blocking worker; the HTTP accept loop stays responsive. When the semaphore is
 full, new solve requests get `429` instead of queueing without a bound.
 
+Limits: request bodies up to 1 MiB, `wait` clamped to 1–300 seconds, at most 64 jobs per
+`/solve-many`, and a 30 second timeout for reading a request.
+
 ## HTTP API
 
 ### `GET /health`
@@ -59,13 +64,25 @@ Request:
   "country": "VN",
   "seed": 123456789,
   "synthetic": false,
-  "include_body": false
+  "include_body": false,
+  "turnstile": false,
+  "sitekey": null,
+  "action": null,
+  "cdata": null
 }
 ```
 
-Only `url` is required. `wait` is seconds, default 20. `clearance_only` stops as soon as
-`cf_clearance` is available, which is the useful mode for an API. `include_body` and
+Only `url` is required. `wait` is seconds, default 20 (clamped to 1–300). `clearance_only` stops
+as soon as `cf_clearance` is available, which is the useful mode for an API. `include_body` and
 `response_headers` are opt-in to keep responses small.
+
+For a Turnstile widget, set `turnstile: true` (page mode) or pass `sitekey` (plus optional
+`action` / `cdata`) to serve a one-widget page at `url`; the response then carries `turnstile`
+instead of a clearance cookie:
+
+```json
+{"url": "https://dashboard.nonecap.com/signup", "sitekey": "0x4AAAAAADkESu5VN02iaX-3", "wait": 40}
+```
 
 Response:
 
@@ -101,7 +118,9 @@ Reuse the returned `headers`, `user_agent` and the same egress IP for follow-up 
 ```
 
 Runs a bounded batch and returns `{"ok":true,"results":[...]}` in input order. Each job is still
-independent; `concurrency` only controls how many run simultaneously.
+independent; `concurrency` only controls how many run simultaneously. The batch acquires one
+concurrency permit per concurrent job, so it never exceeds `CF_CONCURRENCY`; if no permit is free
+the request gets `429`. At most 64 jobs are accepted.
 
 ## Measured example
 

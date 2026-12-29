@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: ${{ matrix.name }}
@@ -19,7 +23,7 @@ jobs:
       matrix:
         include:
           - name: macos-x86_64
-            os: macos-13
+            os: macos-15-intel
             artifact: cfsolve-macos-x86_64
           - name: macos-arm64
             os: macos-latest
@@ -59,7 +63,7 @@ jobs:
             ${{ runner.os }}-${{ runner.arch }}-cfsolve-v8-
 
       - name: Build release binaries
-        run: cargo build --release --bin cf-solve --bin cf-server
+        run: cargo build --release --locked --bin cf-solve --bin cf-server
 
       - name: Upload macOS binaries
         if: runner.os == 'macOS'
