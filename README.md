@@ -88,6 +88,11 @@ curl -s -X POST http://127.0.0.1:8080/solve \
 CF_MACHINE=profiles/linux CF_LISTEN=127.0.0.1:8080 ./target/release/cf-server
 ```
 
+When `CF_MACHINE` is unset, every `/solve` randomly picks one of the available `profiles/mac`,
+`profiles/win`, or `profiles/linux` directories (looked up through `CF_PROFILES_DIR`, the current
+directory, or ancestors of the executable). If no profile directory exists, the embedded macOS
+profile is used.
+
 Images use a distroless nonroot runtime with only `cf-server`, a BuildKit Cargo cache, thin LTO, and
 one compiled base per architecture; profile jobs only add the selected profile directory.
 `.github/workflows/docker.yml` builds `linux/amd64` and `linux/arm64` natively and uploads gzipped

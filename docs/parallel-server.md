@@ -34,8 +34,13 @@ CF_LISTEN=127.0.0.1:8080 CF_CONCURRENCY=4 ./target/release/cf-server
 
 - `CF_LISTEN` — listen address, default `127.0.0.1:8080`.
 - `CF_CONCURRENCY` — maximum simultaneous solves, default available CPU parallelism.
-- `CF_MACHINE` — optional profile directory applied to every solve, e.g. `profiles/win`; unset uses
-  the embedded `profiles/mac` profile. Each Docker image sets this to its bundled profile.
+- `CF_MACHINE` — optional profile directory applied to every solve, e.g. `profiles/win`. When unset,
+  each solve randomly picks one of the available `profiles/{mac,win,linux}` directories (found
+  through `CF_PROFILES_DIR`, the current directory, or ancestors of the executable); with no
+  profile directory present, the embedded `profiles/mac` profile is used. Each Docker image sets
+  this to its bundled profile.
+- `CF_PROFILES_DIR` — optional root directory containing `mac/`, `win/`, and `linux/` profile
+  directories for unset `CF_MACHINE` random selection.
 
 Docker images are built per profile with `docker build --build-arg PROFILE=mac .` (also `win`,
 `linux`); the image entrypoint runs `cf-server` and exposes port `8080`. The builder produces a
