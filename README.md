@@ -62,8 +62,14 @@ bun scripts/gen-profile.ts                 # random platform -> profiles/generat
 `user-agents` is used only at generation time. Each run copies the full `profiles/mac` bundle and
 overrides the platform-visible fields: UA/UA-CH, `navigator.platform`, hardware, screen/window,
 GPU/WebGL identity, speech voices, and window position. Deep recordings that cannot be synthesized
-(fonts, canvas, audio, WebRTC, shape data) remain from the recorded Mac profile. Use a generated
-directory with `cf-solve --machine profiles/win`.
+(fonts, canvas, audio, WebRTC, shape data) remain from the recorded Mac profile. The checked-in
+`profiles/win` and `profiles/linux` bundles were produced this way. Use a generated directory with
+`cf-solve --machine profiles/win`.
+
+`profiles/linux` and `profiles/mac` pass both Turnstile widgets and IUAM pages. `profiles/win`
+passes IUAM pages (verified on GitLab) but the Turnstile widget currently rejects it with `600010`
+(the Mac-recorded font/text metrics do not match Windows Chrome), so use `profiles/linux` or
+`profiles/mac` for Turnstile until a real Windows profile is recorded.
 
 ## Docker
 

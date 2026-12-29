@@ -48,6 +48,29 @@ cargo build --release --bin cf-solve
 
 リリースビルドは fat LTO のため、初回は数分、差分ビルドは 1〜2 分です。
 
+## ランダム UA プロファイル
+
+同梱の `profiles/mac` は記録済みの Chrome 159 プロファイルです。ランダムなデスクトップ Chrome 159 の
+ユーザーエージェントと、対応する `profile.json` / `user-agent-data.json` / `navigator.json` を生成できます：
+
+```sh
+bun install
+bun scripts/gen-profile.ts --platform win --out profiles/win
+bun scripts/gen-profile.ts --platform linux --out profiles/linux
+bun scripts/gen-profile.ts                 # ランダムなプラットフォーム → profiles/generated/<platform>
+```
+
+`user-agents` は生成時のみ使用します。実行ごとに `profiles/mac` の全ファイルをコピーし、プラットフォームに
+見えるフィールド（UA / UA-CH、`navigator.platform`、ハードウェア、スクリーン / ウィンドウ、GPU / WebGL の
+識別情報、音声、ウィンドウ位置）を上書きします。合成できない詳細な記録（フォント、canvas、audio、WebRTC、
+shape データ）は記録済み Mac プロファイルのままです。同梱の `profiles/win` と `profiles/linux` はこの方法で
+生成したものです。生成したディレクトリは `cf-solve --machine profiles/win` で使います。
+
+`profiles/linux` と `profiles/mac` は Turnstile ウィジェットと IUAM ページの両方で使えます。`profiles/win` は
+IUAM ページは通ります（GitLab で確認）が、Turnstile ウィジェットでは現在 `600010` で拒否されます
+（Mac で記録したフォント・テキスト計測値が Windows Chrome と一致しないため）。Turnstile には
+`profiles/linux` か `profiles/mac` を使ってください（Windows の実プロファイルを記録するまでの間）。
+
 ## クイックスタート
 
 ```sh
