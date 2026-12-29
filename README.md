@@ -47,6 +47,23 @@ cargo build --release --bin cf-solve
 
 Release builds use fat LTO; the first build takes a few minutes, incremental builds 1–2 minutes.
 
+## Random UA profiles
+
+The built-in `profiles/mac` is a recorded Chrome 159 profile. Generate a random desktop Chrome
+159 user agent with matching `profile.json`, `user-agent-data.json`, and `navigator.json`:
+
+```sh
+bun install
+bun scripts/gen-profile.ts --platform win --out profiles/win
+bun scripts/gen-profile.ts --platform linux --out profiles/linux
+bun scripts/gen-profile.ts                 # random platform -> profiles/generated/<platform>
+```
+
+`user-agents` is used only at generation time. The generator keeps the UA Chrome major,
+`navigator.platform`, `userAgentData.platform`, hardware, screen, and window fields aligned. Use a
+generated directory with `cf-solve --machine profiles/win`. Files not written by the generator
+still fall back to the recorded `profiles/mac` defaults.
+
 ## Quick start
 
 ```sh
