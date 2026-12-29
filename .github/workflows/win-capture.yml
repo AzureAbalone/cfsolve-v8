@@ -24,6 +24,15 @@ jobs:
         if: always()
         shell: pwsh
         run: node tools/fingerprint-probe.mjs out/fingerprint.json
+      - name: Full profile probe from real Windows Chrome (headless)
+        if: always()
+        shell: pwsh
+        run: node tools/profile-probe.mjs out/profile-probe.json
+      - name: Full profile probe from real Windows Chrome (headed)
+        if: always()
+        continue-on-error: true
+        shell: pwsh
+        run: node tools/profile-probe.mjs out/profile-probe-headed.json --headed
       - uses: actions/upload-artifact@v4
         if: always()
         with:
