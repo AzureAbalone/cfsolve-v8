@@ -76,8 +76,9 @@ class CDP {
 
 async function main() {
   const port = 9333 + Math.floor(Math.random() * 500);
+  const headless = process.env.HEADED !== "1";
   const chrome = spawn(chromePath(), [
-    "--headless=new",
+    ...(headless ? ["--headless=new"] : []),
     `--remote-debugging-port=${port}`,
     `--user-data-dir=${join(tmpdir(), `cdp-capture-${Date.now()}`)}`,
     "--no-first-run",

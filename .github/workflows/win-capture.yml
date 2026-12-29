@@ -33,9 +33,18 @@ jobs:
         continue-on-error: true
         shell: pwsh
         run: node tools/profile-probe.mjs out/profile-probe-headed.json --headed
+      - name: Turnstile flow from headed Windows Chrome
+        if: always()
+        continue-on-error: true
+        shell: pwsh
+        env:
+          HEADED: "1"
+        run: node tools/cdp-capture.mjs https://dashboard.nonecap.com/signup out-headed 7.0
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: win-capture
-          path: out/
+          path: |
+            out/
+            out-headed/
           if-no-files-found: warn
