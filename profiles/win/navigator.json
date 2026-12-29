@@ -2,7 +2,7 @@
   "vendor": "Google Inc.",
   "vendorSub": "",
   "productSub": "20030107",
-  "deviceMemory": 32,
+  "deviceMemory": 8,
   "cpuPerformance": 4,
   "maxTouchPoints": 0,
   "pdfViewerEnabled": true,

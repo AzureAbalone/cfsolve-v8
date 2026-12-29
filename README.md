@@ -59,10 +59,11 @@ bun scripts/gen-profile.ts --platform linux --out profiles/linux
 bun scripts/gen-profile.ts                 # random platform -> profiles/generated/<platform>
 ```
 
-`user-agents` is used only at generation time. The generator keeps the UA Chrome major,
-`navigator.platform`, `userAgentData.platform`, hardware, screen, and window fields aligned. Use a
-generated directory with `cf-solve --machine profiles/win`. Files not written by the generator
-still fall back to the recorded `profiles/mac` defaults.
+`user-agents` is used only at generation time. Each run copies the full `profiles/mac` bundle and
+overrides the platform-visible fields: UA/UA-CH, `navigator.platform`, hardware, screen/window,
+GPU/WebGL identity, speech voices, and window position. Deep recordings that cannot be synthesized
+(fonts, canvas, audio, WebRTC, shape data) remain from the recorded Mac profile. Use a generated
+directory with `cf-solve --machine profiles/win`.
 
 ## Quick start
 

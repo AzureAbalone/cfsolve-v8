@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 import { randomInt } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { cp, mkdir, readdir as readDir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import UserAgent from "user-agents";
 
@@ -67,6 +67,78 @@ const PLATFORMS = {
   },
 };
 
+const OS_OVERRIDES: Record<string, any> = {
+  win: {
+    gpu: {
+      vendor: "nvidia",
+      architecture: "ampere",
+      device: "0x2504",
+      description: "NVIDIA GeForce RTX 3060",
+    },
+    webglVendor: "Google Inc. (NVIDIA)",
+    webglRenderer: "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    windowPosition: { screenX: 0, screenY: 0 },
+    voices: [
+      {
+        name: "Microsoft David - English (United States)",
+        lang: "en-US",
+        localService: true,
+        default: true,
+        voiceURI: "Microsoft David - English (United States)",
+      },
+      {
+        name: "Microsoft Zira - English (United States)",
+        lang: "en-US",
+        localService: true,
+        default: false,
+        voiceURI: "Microsoft Zira - English (United States)",
+      },
+      {
+        name: "Microsoft Mark - English (United States)",
+        lang: "en-US",
+        localService: true,
+        default: false,
+        voiceURI: "Microsoft Mark - English (United States)",
+      },
+    ],
+  },
+  linux: {
+    gpu: {
+      vendor: "intel",
+      architecture: "gen-9",
+      device: "0x5917",
+      description: "Intel(R) UHD Graphics 620 (KBL GT2)",
+    },
+    webglVendor: "Google Inc. (Intel)",
+    webglRenderer:
+      "ANGLE (Intel, Mesa Intel(R) UHD Graphics 620 (KBL GT2), OpenGL 4.6 (Core Profile) Mesa 24.2.0)",
+    windowPosition: { screenX: 0, screenY: 0 },
+    voices: [
+      {
+        name: "Google US English",
+        lang: "en-US",
+        localService: false,
+        default: true,
+        voiceURI: "Google US English",
+      },
+      {
+        name: "Google UK English Female",
+        lang: "en-GB",
+        localService: false,
+        default: false,
+        voiceURI: "Google UK English Female",
+      },
+      {
+        name: "Google UK English Male",
+        lang: "en-GB",
+        localService: false,
+        default: false,
+        voiceURI: "Google UK English Male",
+      },
+    ],
+  },
+};
+
 function usage() {
   console.log(`Usage: bun scripts/gen-profile.ts [options]
 
@@ -76,9 +148,8 @@ Options:
   --force                          Allow overwriting profiles/mac
   --help                           Show this help
 
-Generates profile.json, user-agent-data.json and navigator.json from a real
-Chrome ${CHROME_MAJOR} desktop user agent. The generated fields stay aligned
-with the Chrome ${CHROME_MAJOR} runtime recorded by cfsolve.`);
+Copies the full profiles/mac bundle, then writes a real Chrome ${CHROME_MAJOR}
+desktop UA profile and platform-specific GPU, voice, and window fields.`);
 }
 
 function parseArgs(argv: string[]) {
@@ -190,6 +261,28 @@ function buildUaData(base: any, platform: any) {
   };
 }
 
+async function applyPlatformOverrides(outDir: string, platform: any) {
+  const override = OS_OVERRIDES[platform.key];
+  if (!override) return;
+
+  const machinePath = join(outDir, "machine.json");
+  const machine = JSON.parse(await readFile(machinePath, "utf8"));
+  machine.gpu.adapter.info = { ...machine.gpu.adapter.info, ...override.gpu };
+  machine.voices = override.voices;
+  machine.windowPosition = override.windowPosition;
+  await writeFile(machinePath, `${JSON.stringify(machine, null, 2)}\n`);
+
+  const webglPath = join(outDir, "webgl-chrome-158-llvmpipe.json");
+  const webgl = JSON.parse(await readFile(webglPath, "utf8"));
+  for (const context of ["webgl", "webgl2"]) {
+    const parameters = webgl?.[context]?.parameters;
+    if (parameters && "37445" in parameters) parameters["37445"] = override.webglVendor;
+    if (parameters && "37446" in parameters) parameters["37446"] = override.webglRenderer;
+  }
+  webgl.description = `WebGL limits and strings for Chrome ${CHROME_MAJOR} on ${platform.uaPlatform} with ${override.webglRenderer}; non-GPU limits carried from the recorded Mac profile.`;
+  await writeFile(webglPath, `${JSON.stringify(webgl, null, 2)}\n`);
+}
+
 async function main() {
   const options = parseArgs(process.argv.slice(2));
   const repoRoot = resolve(import.meta.dir, "..");
@@ -251,11 +344,14 @@ async function main() {
   }
 
   await mkdir(outDir, { recursive: true });
+  if (outDir !== baseDir) await cp(baseDir, outDir, { recursive: true });
   await writeFile(join(outDir, "profile.json"), `${JSON.stringify(profile, null, 2)}\n`);
   await writeFile(join(outDir, "user-agent-data.json"), `${JSON.stringify(uaData, null, 2)}\n`);
   await writeFile(join(outDir, "navigator.json"), `${JSON.stringify(navigator, null, 2)}\n`);
+  await applyPlatformOverrides(outDir, platform);
 
   console.log(`profile: ${outDir}`);
+  console.log(`bundle:  ${await readDir(outDir).then((names) => names.length)} files (full copy of profiles/mac)`);
   console.log(`ua:      ${profile.userAgent}`);
   console.log(`platform: ${profile.platform} -> userAgentData.platform=${uaData.platform}`);
   console.log(
