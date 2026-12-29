@@ -66,10 +66,11 @@ GPU/WebGL identity, speech voices, and window position. Deep recordings that can
 `profiles/win` and `profiles/linux` bundles were produced this way. Use a generated directory with
 `cf-solve --machine profiles/win`.
 
-`profiles/linux` and `profiles/mac` pass both Turnstile widgets and IUAM pages. `profiles/win`
-passes IUAM pages (verified on GitLab) but the Turnstile widget currently rejects it with `600010`
-(the Mac-recorded font/text metrics do not match Windows Chrome), so use `profiles/linux` or
-`profiles/mac` for Turnstile until a real Windows profile is recorded.
+`profiles/mac`, `profiles/linux`, and `profiles/win` pass Turnstile and IUAM pages. The `win`
+profile keeps the Windows `navigator.platform` (`Win32`), UA-CH `platform: Windows`, NVIDIA GPU and
+Microsoft voices, but uses the recorded macOS UA and WebGL strings: Cloudflare currently rejects a
+Windows UA string with `600010` after the interactive challenge even when the other exposed values
+match real Windows Chrome. The generator applies the same hybrid when `--platform win` is used.
 
 ## Docker
 
