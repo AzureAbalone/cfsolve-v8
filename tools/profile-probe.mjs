@@ -52,7 +52,9 @@ const webglParams = {
 };
 const computedNames = computedProfile.values.map((entry) => entry[0]);
 
-const inputs = { faceKeys, glyphs, opticalSizes, canvasTextKeys, webglParams, computedNames };
+const shapeProfile = JSON.parse(readFileSync(join(REPO, "profiles", "mac", "shape-chrome-159.json"), "utf8"));
+const globalNames = shapeProfile.page.globals.map((entry) => entry[0]);
+const inputs = { faceKeys, glyphs, opticalSizes, canvasTextKeys, webglParams, computedNames, globalNames };
 
 const PROBE = String.raw`(async () => {
   const INPUTS = ${JSON.stringify(inputs)};
@@ -322,7 +324,7 @@ const PROBE = String.raw`(async () => {
         return item;
       });
     };
-    const codecsFromCapabilities = (kind) => (RTCRtpSender.getCapabilities(kind)?.codecs ?? []).map((codec) => {
+    const codecsFromCapabilities = (kind) => (RTCRtpReceiver.getCapabilities(kind)?.codecs ?? []).map((codec) => {
       const item = { clockRate: codec.clockRate, mimeType: codec.mimeType };
       if (codec.channels !== undefined) item.channels = codec.channels;
       if (codec.sdpFmtpLine) item.sdpFmtpLine = codec.sdpFmtpLine;
@@ -341,6 +343,8 @@ const PROBE = String.raw`(async () => {
   } catch (error) {
     out.webrtcError = String(error);
   }
+
+  out.missingGlobals = INPUTS.globalNames.filter((name) => typeof globalThis[name] === "undefined");
 
   out.computed = {};
   const frame = document.createElement("iframe");
