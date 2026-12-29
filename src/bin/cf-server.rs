@@ -7,7 +7,7 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
-use cfsolve::{solve, solve_many, Options, Outcome, TurnstileWidget, Verdict};
+use cfsolve::{solve, Options, Outcome, TurnstileWidget, Verdict};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -15,7 +15,6 @@ use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::Semaphore;
 
 const MAX_BODY: usize = 1 << 20;
-const MAX_JOBS: usize = 64;
 const MAX_WAIT_SECONDS: f64 = 300.0;
 const READ_TIMEOUT: Duration = Duration::from_secs(30);
 
@@ -46,13 +45,6 @@ struct SolveRequest {
   action: Option<String>,
   #[serde(default)]
   cdata: Option<String>,
-}
-
-#[derive(Deserialize)]
-struct BatchRequest {
-  jobs: Vec<SolveRequest>,
-  #[serde(default)]
-  concurrency: Option<usize>,
 }
 
 fn default_true() -> bool { true }
@@ -220,72 +212,32 @@ async fn handle(mut stream: TcpStream, permits: Arc<Semaphore>) {
     return;
   }
   if method != "POST" {
-    let _ = respond(&mut stream, 405, &error_json("use POST /solve or POST /solve-many")).await;
+    let _ = respond(&mut stream, 405, &error_json("use POST /solve")).await;
     return;
   }
-  if path != "/solve" && path != "/solve-many" {
+  if path != "/solve" {
     let _ = respond(&mut stream, 404, &error_json("unknown endpoint")).await;
     return;
   }
-  let result = if path == "/solve" {
-    let permit = match permits.clone().try_acquire_owned() {
-      Ok(permit) => permit,
-      Err(_) => {
-        let _ = respond(&mut stream, 429, &error_json("solve concurrency limit reached")).await;
-        return;
-      }
-    };
-    match serde_json::from_str::<SolveRequest>(&body) {
-      Ok(request) => {
-        let include_body = request.include_body;
-        let options = options(&request);
-        tokio::task::spawn_blocking(move || {
-          let _permit = permit;
-          solve(&options).map(|outcome| outcome_json(&outcome, include_body)).map_err(error_json)
-        })
-        .await
-        .unwrap_or_else(|error| Err(error_json(error)))
-      }
-      Err(error) => Err(error_json(error)),
+  let permit = match permits.clone().try_acquire_owned() {
+    Ok(permit) => permit,
+    Err(_) => {
+      let _ = respond(&mut stream, 429, &error_json("solve concurrency limit reached")).await;
+      return;
     }
-  } else {
-    match serde_json::from_str::<BatchRequest>(&body) {
-      Ok(request) if request.jobs.is_empty() => Ok(json!({"ok": true, "results": []})),
-      Ok(request) if request.jobs.len() > MAX_JOBS => Err(error_json(format!("too many jobs (max {MAX_JOBS})"))),
-      Ok(request) => {
-        let wanted = request.concurrency.unwrap_or_else(|| request.jobs.len().min(4)).max(1).min(request.jobs.len());
-        let mut batch = Vec::with_capacity(wanted);
-        while batch.len() < wanted {
-          match permits.clone().try_acquire_owned() {
-            Ok(permit) => batch.push(permit),
-            Err(_) => break,
-          }
-        }
-        if batch.is_empty() {
-          let _ = respond(&mut stream, 429, &error_json("solve concurrency limit reached")).await;
-          return;
-        }
-        let concurrency = batch.len();
-        let jobs = request.jobs.iter().map(options).collect::<Vec<_>>();
-        let bodies = request.jobs.iter().map(|job| job.include_body).collect::<Vec<_>>();
-        tokio::task::spawn_blocking(move || {
-          let _batch = batch;
-          let results = solve_many(jobs, concurrency);
-          let values = results
-            .into_iter()
-            .zip(bodies)
-            .map(|(result, include_body)| match result {
-              Ok(outcome) => outcome_json(&outcome, include_body),
-              Err(error) => error_json(error),
-            })
-            .collect::<Vec<_>>();
-          Ok(json!({"ok": true, "results": values}))
-        })
-        .await
-        .unwrap_or_else(|error| Err(error_json(error)))
-      }
-      Err(error) => Err(error_json(error)),
+  };
+  let result = match serde_json::from_str::<SolveRequest>(&body) {
+    Ok(request) => {
+      let include_body = request.include_body;
+      let options = options(&request);
+      tokio::task::spawn_blocking(move || {
+        let _permit = permit;
+        solve(&options).map(|outcome| outcome_json(&outcome, include_body)).map_err(error_json)
+      })
+      .await
+      .unwrap_or_else(|error| Err(error_json(error)))
     }
+    Err(error) => Err(error_json(error)),
   };
   let response = match result {
     Ok(value) => value,

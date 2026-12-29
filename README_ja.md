@@ -130,7 +130,6 @@ CF_LISTEN=127.0.0.1:8080 CF_CONCURRENCY=4 ./target/release/cf-server
 - `GET /health` → `{ "ok": true, "solver": "cfsolve-v8" }`
 - `POST /solve` — `{ "url": "https://...", "wait": 40, "clearance_only": true }`
   （ウィジェットは `"turnstile": true`、または `"sitekey": "0x..."` + 任意で `action` / `cdata`）
-- `POST /solve-many` — `{ "jobs": [{ "url": "..." }], "concurrency": 2 }`（最大 64 ジョブ）
 
 レスポンスには `cookies` / `cookie_header` / `headers` / `user_agent` / `elapsed_ms` / `exit`
 （ウィジェットは `turnstile`）が含まれます。後続リクエストには同じヘッダと出口 IP を使ってください。

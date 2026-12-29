@@ -149,7 +149,6 @@ Endpoints:
 - `GET /health` -> `{ "ok": true, "solver": "cfsolve-v8" }`
 - `POST /solve` with `{ "url": "https://...", "wait": 40, "clearance_only": true }`
   (add `"turnstile": true` for a widget page, or `"sitekey": "0x..."` with optional `action` / `cdata`)
-- `POST /solve-many` with `{ "jobs": [{ "url": "..." }], "concurrency": 2 }` (up to 64 jobs)
 
 Responses include `cookies`, `cookie_header`, `headers`, `user_agent`, `elapsed_ms` and the
 solve `exit` (or `turnstile` for widgets). Reuse those headers and the same egress IP when sending

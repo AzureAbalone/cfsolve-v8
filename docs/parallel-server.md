@@ -11,9 +11,7 @@ Every request gets:
 - its own OS thread (16 MiB stack), V8 isolate and synthetic browser environment;
 - its own identity, machine state, cookie jar, seed and challenge session;
 - a fresh HTTP connection pool and TLS session;
-- a concurrency permit from `CF_CONCURRENCY`, so one request cannot starve the others. A
-  `/solve-many` batch acquires one permit per concurrent job (up to its `concurrency`), so the cap
-  holds for batches too.
+- a concurrency permit from `CF_CONCURRENCY`, so one request cannot starve the others.
 
 The only shared resource is the immutable V8 snapshot/runtime and the network runtime. There is no
 shared cookie jar or mutable session between requests. A request that fails, times out, or is
@@ -40,8 +38,8 @@ CF_LISTEN=127.0.0.1:8080 CF_CONCURRENCY=4 ./target/release/cf-server
 Each solve runs in a blocking worker; the HTTP accept loop stays responsive. When the semaphore is
 full, new solve requests get `429` instead of queueing without a bound.
 
-Limits: request bodies up to 1 MiB, `wait` clamped to 1–300 seconds, at most 64 jobs per
-`/solve-many`, and a 30 second timeout for reading a request.
+Limits: request bodies up to 1 MiB, `wait` clamped to 1–300 seconds, and a 30 second timeout for
+reading a request.
 
 ## HTTP API
 
@@ -72,9 +70,22 @@ Request:
 }
 ```
 
-Only `url` is required. `wait` is seconds, default 20 (clamped to 1–300). `clearance_only` stops
-as soon as `cf_clearance` is available, which is the useful mode for an API. `include_body` and
-`response_headers` are opt-in to keep responses small.
+Fields:
+
+- `url` (string, required) — target challenge page.
+- `wait` (number, optional) — seconds, default 20, clamped to 1–300.
+- `clearance_only` (boolean, optional) — default true; stop as soon as `cf_clearance` is available.
+- `proxy`, `secondary_proxy` (string, optional) — `http://` or `socks5h://` egress proxies.
+- `country` (string, optional) — two-letter country code used for the reported time zone.
+- `seed` (number, optional) — pin the machine state and synthetic identity.
+- `synthetic` (boolean, optional) — default false; compose a fresh identity from the seed.
+- `include_body` (boolean, optional) — include the cleared HTML body and `response_headers`.
+- `turnstile` (boolean, optional) — solve a Turnstile widget page instead of a clearance page.
+- `sitekey` (string, optional) — serve a one-widget page for this sitekey at `url`.
+- `action`, `cdata` (string, optional) — widget action and cdata, used with `sitekey`.
+
+Only `url` is required. `clearance_only` stops as soon as `cf_clearance` is available, which is the
+useful mode for an API. `include_body` and `response_headers` are opt-in to keep responses small.
 
 For a Turnstile widget, set `turnstile: true` (page mode) or pass `sitekey` (plus optional
 `action` / `cdata`) to serve a one-widget page at `url`; the response then carries `turnstile`
@@ -105,30 +116,12 @@ Response:
 Reuse the returned `headers`, `user_agent` and the same egress IP for follow-up HTTP requests.
 `cf_clearance` is bound to the exit IP and user agent. Do not mix cookies from different solves.
 
-### `POST /solve-many`
-
-```json
-{
-  "concurrency": 2,
-  "jobs": [
-    {"url": "https://gitlab.com/users/sign_in", "wait": 40},
-    {"url": "https://gitlab.com/users/sign_in", "wait": 40}
-  ]
-}
-```
-
-Runs a bounded batch and returns `{"ok":true,"results":[...]}` in input order. Each job is still
-independent; `concurrency` only controls how many run simultaneously. The batch acquires one
-concurrency permit per concurrent job, so it never exceeds `CF_CONCURRENCY`; if no permit is free
-the request gets `429`. At most 64 jobs are accepted.
-
 ## Measured example
 
 Local macOS x86_64, gitlab g challenge:
 
 - single solve: **4.8 s**, `cleared=true`;
 - two concurrent `/solve`: **6.6 s** and **7.6 s**, both cleared with different cookies;
-- two-job `/solve-many`: **8.9 s** and **10.0 s**, both cleared;
 - `wreq-js` with the server cookie: **3/3 HTTP 200**, no challenge.
 
 Timings depend on CPU, network and challenge variant. Use `CF_CONCURRENCY` no higher than real CPU
