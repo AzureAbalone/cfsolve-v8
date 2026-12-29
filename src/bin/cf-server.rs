@@ -106,7 +106,7 @@ fn outcome_json(outcome: &Outcome, include_body: bool) -> Value {
     "elapsed_ms": (outcome.elapsed.as_secs_f64() * 1000.0).round() as u64,
     "url": clearance.url,
     "host": clearance.host,
-    "cookies": clearance.cookies.iter().map(|(name, value)| json!({"name": name, "value": value})).collect::<Vec<_>>(),
+    "cookies": clearance.cookies.iter().map(|cookie| cookie.to_json()).collect::<Vec<_>>(),
     "cookie_header": clearance.cookie_header(),
     "headers": clearance.headers.iter().map(|(name, value)| json!([name, value])).collect::<Vec<_>>(),
     "user_agent": clearance.user_agent,
