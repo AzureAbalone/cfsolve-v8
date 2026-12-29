@@ -65,6 +65,39 @@ GPU/WebGL identity, speech voices, and window position. Deep recordings that can
 (fonts, canvas, audio, WebRTC, shape data) remain from the recorded Mac profile. Use a generated
 directory with `cf-solve --machine profiles/win`.
 
+## Docker
+
+Each profile has its own image. `PROFILE` selects the full profile copied into the image and sets
+`CF_MACHINE`:
+
+```sh
+docker build --build-arg PROFILE=mac -t cfsolve:mac .
+docker build --build-arg PROFILE=win -t cfsolve:win .
+docker build --build-arg PROFILE=linux -t cfsolve:linux .
+
+docker run --rm -p 8080:8080 cfsolve:win
+curl -s http://127.0.0.1:8080/health
+curl -s -X POST http://127.0.0.1:8080/solve \
+  -H 'content-type: application/json' \
+  --data '{"url":"https://gitlab.com/users/sign_in","wait":40,"clearance_only":true}'
+```
+
+`CF_MACHINE` can also be set directly for a non-Docker server:
+
+```sh
+CF_MACHINE=profiles/linux CF_LISTEN=127.0.0.1:8080 ./target/release/cf-server
+```
+
+Images use a distroless nonroot runtime with only `cf-server`, a BuildKit Cargo cache, thin LTO, and
+one compiled base per architecture; profile jobs only add the selected profile directory.
+`.github/workflows/docker.yml` builds `linux/amd64` and `linux/arm64` natively and uploads gzipped
+image tarballs (`cfsolve-docker-<profile>-<arch>`) as workflow artifacts. Load one with:
+
+```sh
+docker load -i cfsolve-docker-win-amd64.tar.gz
+docker run --rm -p 8080:8080 cfsolve:win
+```
+
 ## Quick start
 
 ```sh

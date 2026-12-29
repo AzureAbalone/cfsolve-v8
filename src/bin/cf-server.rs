@@ -4,6 +4,7 @@
 //! number of simultaneous solves with `CF_CONCURRENCY`.
 
 use std::net::SocketAddr;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -60,6 +61,12 @@ fn options(request: &SolveRequest) -> Options {
   options.seed = request.seed;
   options.synthetic = request.synthetic;
   options.stop_at_clearance = request.clearance_only;
+  if let Ok(machine) = std::env::var("CF_MACHINE") {
+    let machine = machine.trim();
+    if !machine.is_empty() {
+      options.machine = Some(PathBuf::from(machine));
+    }
+  }
   if let Some(sitekey) = &request.sitekey {
     let mut widget = TurnstileWidget::new(sitekey.clone());
     if let Some(action) = &request.action {

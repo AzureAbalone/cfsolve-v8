@@ -32,7 +32,10 @@ Key files:
 | `profiles/mac/` | Recorded macOS Chrome 159 profile: `profile.json` (UA, screen, window, languages), `user-agent-data.json`, `machine.json` (time zone, GPU, device limits, window position), `realm-shape.json` (global names), `canvas-chrome-158-linux.json` (font widths), `computed-style-chrome-158.json`, etc. |
 | `data/chrome-shape.json` | Recorded interface shapes (prototypes, property order, descriptors). |
 | `tools/` | Analysis tools: `fo_decrypt.py`, `fo_diff.py`, `cdp-capture.py`. |
-| `src/bin/cf-server.rs` | Parallel HTTP server (`GET /health`, `POST /solve`); `CF_LISTEN`, `CF_CONCURRENCY`; see `docs/parallel-server.md`. |
+| `src/bin/cf-server.rs` | Parallel HTTP server (`GET /health`, `POST /solve`); `CF_LISTEN`, `CF_CONCURRENCY`, `CF_MACHINE`; see `docs/parallel-server.md`. |
+| `Dockerfile` | Distroless nonroot server image; builds one `base` per arch and a `profile` stage (`PROFILE=mac|win|linux`). |
+| `Dockerfile.profile` | Tiny profile layer (`FROM cfsolve-base`) used by CI to avoid recompiling per profile. |
+| `.github/workflows/docker.yml` | Builds `base` once per arch, then profile images, and uploads gzipped `cfsolve-docker-<profile>-<arch>` artifacts. |
 | `src/bin/cf-sites.rs`, `cf-request.rs`, `cf-fetch.rs` | Site suite runner and HTTP utilities. |
 | `.github/workflows/monitor.yml` | 5-hourly monitor: solves Turnstile (sitekey + page) and IUAM pages, uploads dumps, opens/updates a `monitor` issue on failure. |
 | `.github/workflows/build.yml` | Cross-platform artifacts (`cf-solve`, `cf-server`) for macOS (`macos-26-intel` + `xcode-27` arm64), Windows and Linux. |
@@ -529,6 +532,7 @@ cargo build --release --bin cf-solve --bin cf-server
 | `CF_USER_AGENT=<ua>` | Override the user agent. |
 | `CF_WEBDRIVER=1` | Set `navigator.webdriver = true`. |
 | `CF_PUBLIC_ADDRESS=<ip>` | Override the reported public address. |
+| `CF_MACHINE=<dir>` | Server default profile directory applied to every solve (Docker images set this). |
 | `CF_HEAP_MB=<n>` | V8 heap limit per isolate (default 512). |
 | `CF_NET_THREADS=<n>` | Transport worker threads. |
 | `CF_NATIVE_POW=0` / `CF_POW_RATE=<n>` | Proof-of-work tuning. |
