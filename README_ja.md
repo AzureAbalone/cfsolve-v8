@@ -132,7 +132,10 @@ CF_LISTEN=127.0.0.1:8080 CF_CONCURRENCY=4 ./target/release/cf-server
   （ウィジェットは `"turnstile": true`、または `"sitekey": "0x..."` + 任意で `action` / `cdata`）
 
 レスポンスには `cookies` / `cookie_header` / `headers` / `user_agent` / `elapsed_ms` / `exit`
-（ウィジェットは `turnstile`）が含まれます。後続リクエストには同じヘッダと出口 IP を使ってください。
+（ウィジェットは `turnstile`）が含まれます。各 Cookie には `path` / `secure` / `httpOnly`（任意で
+`domain` / `sameSite`）も含まれるので、wreq-js ではソルブごとに新しいセッションを作り
+`session.setCookies(cookies, origin)` で復元してください。後続リクエストには Cookie 以外の同じヘッダと
+同じ出口 IP を使ってください。詳細は [docs/parallel-server.md](docs/parallel-server.md#using-the-cookie-with-wreq-js) を参照。
 
 ## 仕組み
 

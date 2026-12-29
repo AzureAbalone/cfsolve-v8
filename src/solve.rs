@@ -1,7 +1,7 @@
 use crate::error::Error;
 use crate::host::{self, RealmKind};
 use crate::impls::interact::Navigated;
-use crate::outcome::{Clearance, Exit, Fingerprint, MachineState, Outcome, Verdict};
+use crate::outcome::{Clearance, ClearanceCookie, Exit, Fingerprint, MachineState, Outcome, Verdict};
 use crate::session::{self, Session};
 use crate::{bindings, drift, geo, identity, impls, machine, net, options::Options, runtime, shape, transport, vendor};
 use std::cell::RefCell;
@@ -375,10 +375,24 @@ fn clearance(url: &str, host_name: &str, jar: &Arc<Mutex<transport::Jar>>) -> Cl
   let profile = transport::profile();
   let request = net::Request { method: "GET".into(), url: url.to_string(), headers: Vec::new(), body: None, context: "page", kind: "document", referrer: None };
   let locked = jar.lock().expect("cookie jar");
+  let cookies = locked.cookies.get(host_name).map(|items| {
+    items.iter().map(|(name, value)| {
+      let scope = locked.scope(host_name, name);
+      ClearanceCookie {
+        name: name.clone(),
+        value: value.clone(),
+        domain: scope.domain,
+        path: scope.path,
+        secure: scope.secure,
+        http_only: scope.http_only,
+        same_site: scope.same_site,
+      }
+    }).collect()
+  }).unwrap_or_default();
   Clearance {
     url: url.to_string(),
     host: host_name.to_string(),
-    cookies: locked.cookies.get(host_name).cloned().unwrap_or_default(),
+    cookies,
     headers: transport::headers_for(&profile, &locked, &request),
     user_agent: profile.user_agent.clone(),
     exit_address: session::current().exit().map(|exit| exit.address),

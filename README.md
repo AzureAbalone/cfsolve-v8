@@ -184,8 +184,11 @@ Endpoints:
   (add `"turnstile": true` for a widget page, or `"sitekey": "0x..."` with optional `action` / `cdata`)
 
 Responses include `cookies`, `cookie_header`, `headers`, `user_agent`, `elapsed_ms` and the
-solve `exit` (or `turnstile` for widgets). Reuse those headers and the same egress IP when sending
-later requests.
+solve `exit` (or `turnstile` for widgets). Each cookie entry carries `path`, `secure`, `httpOnly`,
+and optional `domain` / `sameSite`, so wreq-js clients can restore it with
+`session.setCookies(cookies, origin)` in a fresh session per solve. Reuse the non-Cookie headers and
+the same egress IP when sending later requests; see
+[docs/parallel-server.md](docs/parallel-server.md#using-the-cookie-with-wreq-js).
 
 ## How it works
 

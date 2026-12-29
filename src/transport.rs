@@ -72,15 +72,68 @@ fn fetch_site(url: &url::Url, referrer: Option<&url::Url>) -> &'static str {
   if site_of(url.host_str().unwrap_or("")) == site_of(referrer.host_str().unwrap_or("")) { "same-site" } else { "cross-site" }
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CookieScope {
+  pub domain: Option<String>,
+  pub path: String,
+  pub secure: bool,
+  pub http_only: bool,
+  pub same_site: Option<String>,
+}
+
+impl Default for CookieScope {
+  fn default() -> Self {
+    CookieScope { domain: None, path: "/".into(), secure: false, http_only: false, same_site: None }
+  }
+}
+
 pub struct Jar {
   pub cookies: HashMap<String, Vec<(String, String)>>,
+  pub scopes: HashMap<(String, String), CookieScope>,
   pub high_entropy_origins: Vec<String>,
 }
 
 impl Jar {
   pub fn new() -> Jar {
-    Jar { cookies: HashMap::new(), high_entropy_origins: Vec::new() }
+    Jar { cookies: HashMap::new(), scopes: HashMap::new(), high_entropy_origins: Vec::new() }
   }
+
+  pub fn scope(&self, host: &str, name: &str) -> CookieScope {
+    self.scopes.get(&(host.to_string(), name.to_string())).cloned().unwrap_or_default()
+  }
+}
+
+fn cookie_scope(value: &str) -> CookieScope {
+  let mut scope = CookieScope::default();
+  for attribute in value.split(';').skip(1) {
+    let attribute = attribute.trim();
+    if attribute.is_empty() {
+      continue;
+    }
+    let Some((key, raw)) = attribute.split_once('=') else {
+      let lower = attribute.to_ascii_lowercase();
+      if lower == "secure" {
+        scope.secure = true;
+      } else if lower == "httponly" {
+        scope.http_only = true;
+      }
+      continue;
+    };
+    let key = key.trim().to_ascii_lowercase();
+    let raw = raw.trim();
+    match key.as_str() {
+      "path" if raw.starts_with('/') => scope.path = raw.to_string(),
+      "domain" if !raw.is_empty() => scope.domain = Some(raw.to_ascii_lowercase()),
+      "samesite" => {
+        let same_site = raw.to_ascii_lowercase();
+        if matches!(same_site.as_str(), "lax" | "strict" | "none") {
+          scope.same_site = Some(same_site);
+        }
+      }
+      _ => {}
+    }
+  }
+  scope
 }
 
 pub fn cookie_header(jar: &Jar, host: &str) -> Option<String> {
@@ -108,7 +161,10 @@ pub(crate) fn store_cookies(jar: &mut Jar, host: &str, values: &[String]) {
     let lower = value.to_ascii_lowercase();
     entry.retain(|(existing, _)| *existing != name);
     if !(lower.contains("max-age=-") || lower.contains("max-age=0") || lower.contains("expires=thu, 01 jan 1970")) {
+      jar.scopes.insert((host.to_string(), name.clone()), cookie_scope(value));
       entry.push((name, cookie));
+    } else {
+      jar.scopes.remove(&(host.to_string(), name));
     }
   }
 }
@@ -577,5 +633,50 @@ mod tests {
     assert_eq!(session.halted(), None);
     flag.store(true, std::sync::atomic::Ordering::Relaxed);
     assert_eq!(session.halted(), Some(Halt::Cancelled));
+  }
+
+  #[test]
+  fn cookie_scope_keeps_root_path_and_attributes() {
+    let mut jar = super::Jar::new();
+    super::store_cookies(&mut jar, "gitlab.com", &[
+      "cf_clearance=abc; expires=Tue, 29 Dec 2026 16:30:00 GMT; Max-Age=1800; path=/; domain=.gitlab.com; HttpOnly; Secure; SameSite=None".into(),
+    ]);
+    let scope = jar.scope("gitlab.com", "cf_clearance");
+    assert_eq!(scope.path, "/");
+    assert_eq!(scope.domain.as_deref(), Some(".gitlab.com"));
+    assert!(scope.secure);
+    assert!(scope.http_only);
+    assert_eq!(scope.same_site.as_deref(), Some("none"));
+    assert_eq!(jar.scopes.len(), 1);
+  }
+
+  #[test]
+  fn expired_cookie_removes_its_scope() {
+    let mut jar = super::Jar::new();
+    super::store_cookies(&mut jar, "gitlab.com", &["cf_clearance=abc; Path=/; Secure".into()]);
+    assert_eq!(jar.scope("gitlab.com", "cf_clearance").path, "/");
+    super::store_cookies(&mut jar, "gitlab.com", &["cf_clearance=gone; Path=/; Max-Age=0".into()]);
+    assert!(jar.cookies.get("gitlab.com").is_none_or(Vec::is_empty));
+    assert!(jar.scopes.is_empty());
+  }
+
+  #[test]
+  fn clearance_cookie_json_matches_wreq_js_set_cookies() {
+    let cookie = crate::outcome::ClearanceCookie {
+      name: "cf_clearance".into(),
+      value: "abc".into(),
+      domain: Some(".gitlab.com".into()),
+      path: "/".into(),
+      secure: true,
+      http_only: true,
+      same_site: Some("none".into()),
+    };
+    let value = cookie.to_json();
+    assert_eq!(value["name"], "cf_clearance");
+    assert_eq!(value["domain"], ".gitlab.com");
+    assert_eq!(value["path"], "/");
+    assert_eq!(value["secure"], true);
+    assert_eq!(value["httpOnly"], true);
+    assert_eq!(value["sameSite"], "none");
   }
 }
