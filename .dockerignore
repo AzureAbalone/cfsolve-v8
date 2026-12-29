@@ -5,5 +5,3 @@ profiles/generated/
 .github/
 reference/
 *.md
-pnpm-lock.yaml
-pnpm-workspace.yaml
