@@ -34,6 +34,13 @@ CF_LISTEN=127.0.0.1:8080 CF_CONCURRENCY=4 ./target/release/cf-server
 
 - `CF_LISTEN` — listen address, default `127.0.0.1:8080`.
 - `CF_CONCURRENCY` — maximum simultaneous solves, default available CPU parallelism.
+- `CF_MACHINE` — optional profile directory applied to every solve, e.g. `profiles/win`; unset uses
+  the embedded `profiles/mac` profile. Each Docker image sets this to its bundled profile.
+
+Docker images are built per profile with `docker build --build-arg PROFILE=mac .` (also `win`,
+`linux`); the image entrypoint runs `cf-server` and exposes port `8080`. The builder produces a
+single `base` image per architecture; `Dockerfile.profile` only copies the selected profile into it.
+The runtime is distroless nonroot and contains only `cf-server`.
 
 Each solve runs in a blocking worker; the HTTP accept loop stays responsive. When the semaphore is
 full, new solve requests get `429` instead of queueing without a bound.
