@@ -6,6 +6,7 @@
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use cfsolve::{solve, Options, Outcome, TurnstileWidget, Verdict};
@@ -50,6 +51,64 @@ struct SolveRequest {
 
 fn default_true() -> bool { true }
 
+static RANDOM_FALLBACK: AtomicUsize = AtomicUsize::new(0);
+
+fn profile_candidates() -> Vec<PathBuf> {
+  let mut roots = Vec::new();
+  if let Ok(root) = std::env::var("CF_PROFILES_DIR") {
+    let root = root.trim();
+    if !root.is_empty() {
+      roots.push(PathBuf::from(root));
+    }
+  }
+  roots.push(PathBuf::from("profiles"));
+  if let Ok(executable) = std::env::current_exe() {
+    let mut directory = executable.parent();
+    while let Some(path) = directory {
+      roots.push(path.join("profiles"));
+      directory = path.parent();
+    }
+  }
+
+  let mut candidates = Vec::new();
+  for root in roots {
+    for name in ["mac", "win", "linux"] {
+      let path = root.join(name);
+      if path.is_dir() {
+        let path = path.canonicalize().unwrap_or(path);
+        if !candidates.contains(&path) {
+          candidates.push(path);
+        }
+      }
+    }
+  }
+  candidates
+}
+
+fn random_profile() -> Option<PathBuf> {
+  let candidates = profile_candidates();
+  if candidates.is_empty() {
+    return None;
+  }
+  let mut bytes = [0u8; 8];
+  let index = if getrandom::fill(&mut bytes).is_ok() {
+    u64::from_le_bytes(bytes) as usize % candidates.len()
+  } else {
+    RANDOM_FALLBACK.fetch_add(1, Ordering::Relaxed) % candidates.len()
+  };
+  candidates.into_iter().nth(index)
+}
+
+fn selected_profile() -> Option<PathBuf> {
+  if let Ok(machine) = std::env::var("CF_MACHINE") {
+    let machine = machine.trim();
+    if !machine.is_empty() {
+      return Some(PathBuf::from(machine));
+    }
+  }
+  random_profile()
+}
+
 fn options(request: &SolveRequest) -> Options {
   let mut options = Options::new(request.url.clone());
   if let Some(wait) = request.wait {
@@ -61,12 +120,7 @@ fn options(request: &SolveRequest) -> Options {
   options.seed = request.seed;
   options.synthetic = request.synthetic;
   options.stop_at_clearance = request.clearance_only;
-  if let Ok(machine) = std::env::var("CF_MACHINE") {
-    let machine = machine.trim();
-    if !machine.is_empty() {
-      options.machine = Some(PathBuf::from(machine));
-    }
-  }
+  options.machine = selected_profile();
   if let Some(sitekey) = &request.sitekey {
     let mut widget = TurnstileWidget::new(sitekey.clone());
     if let Some(action) = &request.action {

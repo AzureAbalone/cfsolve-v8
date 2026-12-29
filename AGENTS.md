@@ -532,7 +532,8 @@ cargo build --release --bin cf-solve --bin cf-server
 | `CF_USER_AGENT=<ua>` | Override the user agent. |
 | `CF_WEBDRIVER=1` | Set `navigator.webdriver = true`. |
 | `CF_PUBLIC_ADDRESS=<ip>` | Override the reported public address. |
-| `CF_MACHINE=<dir>` | Server default profile directory applied to every solve (Docker images set this). |
+| `CF_MACHINE=<dir>` | Server fixed profile directory applied to every solve (Docker images set this). When unset, each solve randomly picks an available `profiles/{mac,win,linux}`. |
+| `CF_PROFILES_DIR=<dir>` | Root directory containing `mac/`, `win/`, `linux/` profiles for unset `CF_MACHINE` random selection. |
 | `CF_HEAP_MB=<n>` | V8 heap limit per isolate (default 512). |
 | `CF_NET_THREADS=<n>` | Transport worker threads. |
 | `CF_NATIVE_POW=0` / `CF_POW_RATE=<n>` | Proof-of-work tuning. |
