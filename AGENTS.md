@@ -36,7 +36,7 @@ Key files:
 | `src/bin/cf-server.rs` | Parallel HTTP server (`GET /health`, `POST /solve`); `CF_LISTEN`, `CF_CONCURRENCY`, `CF_MACHINE`; see `docs/parallel-server.md`. |
 | `Dockerfile` | Distroless nonroot server image; builds one `base` per arch and a `profile` stage (`PROFILE=mac|win|linux`). |
 | `Dockerfile.profile` | Tiny profile layer (`FROM cfsolve-base`) used by CI to avoid recompiling per profile. |
-| `.github/workflows/docker.yml` | Builds `base` once per arch, then profile images, and uploads gzipped `cfsolve-docker-<profile>-<arch>` artifacts. |
+| `.github/workflows/docker.yml` | Builds `base` once per arch, then profile images, and uploads `cfsolve-docker-<profile>-<arch>.tar.gz` artifacts without a zip wrapper (`archive: false`). |
 | `src/bin/cf-sites.rs`, `cf-request.rs`, `cf-fetch.rs` | Site suite runner and HTTP utilities. |
 | `.github/workflows/monitor.yml` | 5-hourly monitor: solves Turnstile (sitekey + page) and IUAM pages, uploads dumps, opens/updates a `monitor` issue on failure. |
 | `.github/workflows/build.yml` | Cross-platform artifacts (`cf-solve`, `cf-server`) for macOS (`macos-26-intel` + `xcode-27` arm64), Windows and Linux. |
