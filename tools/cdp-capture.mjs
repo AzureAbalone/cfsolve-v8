@@ -74,6 +74,151 @@ class CDP {
   }
 }
 
+
+const HOOK_CANVAS = process.env.CF_HOOK_CANVAS === "1";
+const hookMain = function cfHookMain() {
+  const toB64 = (bytes) => {
+    let text = "";
+    for (let index = 0; index < bytes.length; index += 0x8000) {
+      text += String.fromCharCode.apply(null, bytes.subarray(index, index + 0x8000));
+    }
+    return btoa(text);
+  };
+  const emit = (record) => {
+    try { console.log("__CFHOOK__" + JSON.stringify(record)); } catch {}
+  };
+  const wrapProto = (Ctor, method, wrapper) => {
+    if (!Ctor || !Ctor.prototype || typeof Ctor.prototype[method] !== "function") return;
+    const proto = Ctor.prototype;
+    const original = proto[method];
+    if (original.__cfHookWrapped) return;
+    const wrapped = function (...args) {
+      return wrapper.call(this, original, args);
+    };
+    wrapped.__cfHookWrapped = true;
+    proto[method] = wrapped;
+  };
+  const wrapGetImageData = (Ctor, kind) => {
+    wrapProto(Ctor, "getImageData", function (original, args) {
+      const result = original.apply(this, args);
+      try {
+        const data = result && result.data;
+        if (data && data.buffer) {
+          const bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+          if (bytes.length <= 65536) {
+            const canvas = this.canvas || {};
+            emit({ kind: "getImageData", ctx: kind, cw: canvas.width || 0, ch: canvas.height || 0, x: args[0], y: args[1], w: args[2], h: args[3], opts: args[4] ? { colorSpace: args[4].colorSpace, pixelFormat: args[4].pixelFormat } : null, ctor: data.constructor ? data.constructor.name : "", len: bytes.length, b64: toB64(bytes) });
+          }
+        }
+      } catch {}
+      return result;
+    });
+  };
+  wrapGetImageData(globalThis.CanvasRenderingContext2D, "2d");
+  wrapGetImageData(globalThis.OffscreenCanvasRenderingContext2D, "offscreen2d");
+  const shaderSources = new WeakMap();
+  const shaderKinds = new WeakMap();
+  const programShaders = new WeakMap();
+  const programFragments = new WeakMap();
+  const currentPrograms = new WeakMap();
+  const wrapWebGL = (Ctor) => {
+    if (!Ctor || !Ctor.prototype) return;
+    wrapProto(Ctor, "createShader", function (original, args) {
+      const shader = original.apply(this, args);
+      try { shaderKinds.set(shader, args[0]); } catch {}
+      return shader;
+    });
+    wrapProto(Ctor, "shaderSource", function (original, args) {
+      try { shaderSources.set(args[0], String(args[1])); } catch {}
+      return original.apply(this, args);
+    });
+    wrapProto(Ctor, "attachShader", function (original, args) {
+      try {
+        const list = programShaders.get(args[0]) || [];
+        list.push(args[1]);
+        programShaders.set(args[0], list);
+      } catch {}
+      return original.apply(this, args);
+    });
+    wrapProto(Ctor, "linkProgram", function (original, args) {
+      const result = original.apply(this, args);
+      try {
+        const list = programShaders.get(args[0]) || [];
+        const fragments = list.filter((shader) => shaderKinds.get(shader) === 0x8b30).map((shader) => shaderSources.get(shader) || "");
+        programFragments.set(args[0], fragments);
+      } catch {}
+      return result;
+    });
+    wrapProto(Ctor, "useProgram", function (original, args) {
+      try { currentPrograms.set(this, args[0]); } catch {}
+      return original.apply(this, args);
+    });
+    wrapProto(Ctor, "readPixels", function (original, args) {
+      const result = original.apply(this, args);
+      try {
+        const pixels = args[6];
+        let b64 = null;
+        let len = 0;
+        if (pixels && pixels.buffer) {
+          const bytes = new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength);
+          len = bytes.length;
+          if (bytes.length <= 65536) b64 = toB64(bytes);
+        }
+        const program = currentPrograms.get(this);
+        const frags = (program && programFragments.get(program)) || [];
+        const canvas = this.canvas || {};
+        emit({ kind: "readPixels", cw: canvas.width || 0, ch: canvas.height || 0, x: args[0], y: args[1], w: args[2], h: args[3], format: args[4], type: args[5], frags, len, b64 });
+      } catch {}
+      return result;
+    });
+  };
+  wrapWebGL(globalThis.WebGLRenderingContext);
+  wrapWebGL(globalThis.WebGL2RenderingContext);
+  try {
+    const OrigBlob = globalThis.Blob;
+    const blobTexts = new WeakMap();
+    if (OrigBlob) {
+      const BlobWrapper = function (parts, options) {
+        if (Array.isArray(parts) && parts.length && parts.every((part) => typeof part === "string")) {
+          try {
+            const blob = new OrigBlob(parts, options);
+            blobTexts.set(blob, parts.join(""));
+            return blob;
+          } catch {}
+        }
+        return new OrigBlob(parts, options);
+      };
+      BlobWrapper.prototype = OrigBlob.prototype;
+      globalThis.Blob = BlobWrapper;
+    }
+    const origCreate = URL.createObjectURL;
+    const urlTexts = new Map();
+    URL.createObjectURL = function (object) {
+      const url = origCreate.call(this, object);
+      try { if (blobTexts.has(object)) urlTexts.set(url, blobTexts.get(object)); } catch {}
+      return url;
+    };
+    const OrigWorker = globalThis.Worker;
+    if (OrigWorker) {
+      const WorkerWrapper = function (scriptURL, options) {
+        try {
+          const text = typeof scriptURL === "string" ? urlTexts.get(scriptURL) : null;
+          if (text && typeof text === "string") {
+            const patched = "(" + cfHookMain.toString() + ")();\n" + text;
+            const blob = new OrigBlob([patched], { type: "text/javascript" });
+            const url = origCreate.call(URL, blob);
+            return new OrigWorker(url, options);
+          }
+        } catch {}
+        return new OrigWorker(scriptURL, options);
+      };
+      WorkerWrapper.prototype = OrigWorker.prototype;
+      globalThis.Worker = WorkerWrapper;
+    }
+  } catch {}
+};
+const HOOK_SOURCE = `(${hookMain.toString()})();`;
+
 async function main() {
   const port = 9333 + Math.floor(Math.random() * 500);
   const headless = process.env.HEADED !== "1";
@@ -121,11 +266,24 @@ async function main() {
   if (!pageInfo) throw new Error("no page target");
   const { sessionId: sid } = await cdp.send("Target.attachToTarget", { targetId: pageInfo.targetId, flatten: true });
   await cdp.send("Page.enable", {}, sid);
+  if (HOOK_CANVAS) await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: HOOK_SOURCE }, sid);
   await cdp.send("Runtime.enable", {}, sid);
   await cdp.send("Network.enable", {}, sid);
   await cdp.send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true }, sid);
 
   let foCount = 0;
+  const hookRecords = [];
+  cdp.on("Runtime.consoleAPICalled", (params) => {
+    if (!HOOK_CANVAS) return;
+    const first = params.args && params.args[0];
+    const value = first && first.value;
+    if (typeof value !== "string" || !value.startsWith("__CFHOOK__")) return;
+    try {
+      const record = JSON.parse(value.slice("__CFHOOK__".length));
+      hookRecords.push(record);
+      console.log(`[hook] ${record.kind} ${record.w}x${record.h} cw=${record.cw} len=${record.len}`);
+    } catch {}
+  });
   const foReqs = new Map();
   const armed = new Set();
   let phase = 0;
@@ -256,6 +414,14 @@ async function main() {
       (async () => {
         try {
           await cdp.send("Debugger.enable", {}, child);
+          if (HOOK_CANVAS) {
+            try {
+              await cdp.send("Page.enable", {}, child);
+              await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: HOOK_SOURCE }, child);
+            } catch (hookError) {
+              console.error("iframe hook error", hookError.message);
+            }
+          }
           await cdp.send("Runtime.enable", {}, child);
           await cdp.send("Network.enable", { maxPostDataSize: 10_000_000, maxResourceBufferSize: 50_000_000, maxTotalBufferSize: 200_000_000 }, child);
         } catch (error) {
@@ -326,6 +492,10 @@ async function main() {
   }
   console.log("token:", (token ?? "").slice(0, 40), (token ?? "").length);
   writeFileSync(join(OUT, "result.json"), JSON.stringify({ token }));
+  if (HOOK_CANVAS) {
+    writeFileSync(join(OUT, "canvas-hook.json"), JSON.stringify(hookRecords));
+    console.log("hook records:", hookRecords.length);
+  }
   await sleep(300);
   try { ws.close(); } catch {}
   cleanup();
