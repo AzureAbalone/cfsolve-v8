@@ -57,11 +57,10 @@ pub fn solve(options: &Options) -> Result<Outcome, Error> {
   if let Some(identity) = session.identity.as_ref() {
     host::log(format!("identity {} {} cores {} GB {}x{} @{}x {} {:?}", identity.gpu, identity.cores, identity.memory, identity.screen.0, identity.screen.1, identity.device_pixel_ratio, identity.time_zone, identity.languages));
   }
-  initialise_engine(options.v8_flags.as_deref());
   if let Some(language) = machine::profile().and_then(|profile| profile.get("languages")).and_then(|languages| languages.as_array()).and_then(|languages| languages.first()).and_then(|language| language.as_str()) {
     v8::icu::set_default_locale(language);
-    host::log(format!("icu locale requested {language} now {}", v8::icu::get_language_tag()));
   }
+  initialise_engine(options.v8_flags.as_deref());
   let outgoing = match options.transport {
     Some(_) => None,
     None => {
