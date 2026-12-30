@@ -6,7 +6,7 @@
 // Writes into <outdir>: zc.json, fo-N-req.bin, fo-N-resp.bin, fo-N-headers.json, ray.txt, result.json.
 // Needs Node 22+ (global WebSocket) and Chrome (CHROME_PATH or the default install path).
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -76,6 +76,8 @@ class CDP {
 
 
 const HOOK_CANVAS = process.env.CF_HOOK_CANVAS === "1";
+const HOOK_LAYOUT = process.env.CF_HOOK_LAYOUT === "1";
+const LAYOUT_SOURCE = HOOK_LAYOUT ? readFileSync(new URL("./layout-hook.js", import.meta.url), "utf8") : "";
 const hookMain = function cfHookMain() {
   const toB64 = (bytes) => {
     let text = "";
@@ -267,22 +269,32 @@ async function main() {
   const { sessionId: sid } = await cdp.send("Target.attachToTarget", { targetId: pageInfo.targetId, flatten: true });
   await cdp.send("Page.enable", {}, sid);
   if (HOOK_CANVAS) await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: HOOK_SOURCE }, sid);
+  if (HOOK_LAYOUT) await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: LAYOUT_SOURCE }, sid);
   await cdp.send("Runtime.enable", {}, sid);
   await cdp.send("Network.enable", {}, sid);
   await cdp.send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true }, sid);
 
   let foCount = 0;
   const hookRecords = [];
+  const layoutRecords = [];
   cdp.on("Runtime.consoleAPICalled", (params) => {
-    if (!HOOK_CANVAS) return;
+    if (!HOOK_CANVAS && !HOOK_LAYOUT) return;
     const first = params.args && params.args[0];
     const value = first && first.value;
-    if (typeof value !== "string" || !value.startsWith("__CFHOOK__")) return;
-    try {
-      const record = JSON.parse(value.slice("__CFHOOK__".length));
-      hookRecords.push(record);
-      console.log(`[hook] ${record.kind} ${record.w}x${record.h} cw=${record.cw} len=${record.len}`);
-    } catch {}
+    if (typeof value !== "string") return;
+    if (value.startsWith("__CFHOOK__")) {
+      try {
+        const record = JSON.parse(value.slice("__CFHOOK__".length));
+        hookRecords.push(record);
+        console.log(`[hook] ${record.kind} ${record.w}x${record.h} cw=${record.cw} len=${record.len}`);
+      } catch {}
+    } else if (value.startsWith("__CFLAY__")) {
+      try {
+        const record = JSON.parse(value.slice("__CFLAY__".length));
+        layoutRecords.push(record);
+        if (layoutRecords.length <= 20 || /46|525|8116|4569|display/i.test(JSON.stringify(record))) console.log(`[layout] ${record.api} ${record.el || record.property || ""} ${record.value || record.rect || ""}`);
+      } catch {}
+    }
   });
   const foReqs = new Map();
   const armed = new Set();
@@ -414,10 +426,11 @@ async function main() {
       (async () => {
         try {
           await cdp.send("Debugger.enable", {}, child);
-          if (HOOK_CANVAS) {
+          if (HOOK_CANVAS || HOOK_LAYOUT) {
             try {
               await cdp.send("Page.enable", {}, child);
-              await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: HOOK_SOURCE }, child);
+              if (HOOK_CANVAS) await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: HOOK_SOURCE }, child);
+              if (HOOK_LAYOUT) await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: LAYOUT_SOURCE }, child);
             } catch (hookError) {
               console.error("iframe hook error", hookError.message);
             }
@@ -495,6 +508,10 @@ async function main() {
   if (HOOK_CANVAS) {
     writeFileSync(join(OUT, "canvas-hook.json"), JSON.stringify(hookRecords));
     console.log("hook records:", hookRecords.length);
+  }
+  if (HOOK_LAYOUT) {
+    writeFileSync(join(OUT, "layout-hook.json"), JSON.stringify(layoutRecords));
+    console.log("layout records:", layoutRecords.length);
   }
   await sleep(300);
   try { ws.close(); } catch {}
