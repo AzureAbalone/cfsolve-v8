@@ -307,6 +307,7 @@ async function main() {
   });
   const foReqs = new Map();
   const foUrls = new Map();
+  const extraAll = [];
   const armed = new Set();
   let phase = 0;
   let rayId = null;
@@ -435,10 +436,9 @@ async function main() {
       cdp.on("Network.requestWillBeSentExtraInfo", (event) => {
         try {
           const url = foUrls.get(`${child}:${event.requestId}`) || '';
-          if (url.includes('/fo/')) {
-            const h = event.headers || {};
-            writeFileSync(join(OUT, `fo-extra-${String(event.requestId).replace(/[^0-9]/g,"")}.json`), JSON.stringify({url, headers:h}, null, 1));
-          }
+          const h = event.headers || {};
+          extraAll.push({requestId: event.requestId, url, headers: h});
+          writeFileSync(join(OUT, "extra-all.json"), JSON.stringify(extraAll, null, 1));
         } catch {}
       }, child);
       cdp.on("Network.loadingFinished", (event) => { onFinished(child, event); }, child);
