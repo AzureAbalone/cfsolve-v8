@@ -32,9 +32,10 @@ jobs:
       - name: Save base image
         run: docker save cfsolve-base:${{ matrix.arch }} | gzip -1 > cfsolve-base-${{ matrix.arch }}.tar.gz
 
-      - uses: actions/upload-artifact@v4
+      # archive: false uploads the file as is (no .zip wrapper); the artifact is named after the file.
+      - uses: actions/upload-artifact@v7
         with:
-          name: cfsolve-docker-base-${{ matrix.arch }}
+          archive: false
           path: cfsolve-base-${{ matrix.arch }}.tar.gz
           if-no-files-found: error
 
@@ -56,9 +57,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
-          name: cfsolve-docker-base-${{ matrix.arch }}
+          name: cfsolve-base-${{ matrix.arch }}.tar.gz
 
       - name: Load base image
         run: docker load -i cfsolve-base-${{ matrix.arch }}.tar.gz
@@ -77,8 +78,8 @@ jobs:
           docker save cfsolve:${{ matrix.profile }} \
             | gzip -1 > cfsolve-docker-${{ matrix.profile }}-${{ matrix.arch }}.tar.gz
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
-          name: cfsolve-docker-${{ matrix.profile }}-${{ matrix.arch }}
+          archive: false
           path: cfsolve-docker-${{ matrix.profile }}-${{ matrix.arch }}.tar.gz
           if-no-files-found: error

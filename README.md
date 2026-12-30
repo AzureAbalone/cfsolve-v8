@@ -103,7 +103,10 @@ profile is used.
 Images use a distroless nonroot runtime with only `cf-server`, a BuildKit Cargo cache, thin LTO, and
 one compiled base per architecture; profile jobs only add the selected profile directory.
 `.github/workflows/docker.yml` builds `linux/amd64` and `linux/arm64` natively and uploads gzipped
-image tarballs (`cfsolve-docker-<profile>-<arch>`) as workflow artifacts. Load one with:
+image tarballs (`cfsolve-docker-<profile>-<arch>.tar.gz`, not wrapped in a `.zip`) as workflow
+artifacts. Download one from the run page, then load it. `gh run download` cannot fetch these unzipped
+artifacts ([cli/cli#13012](https://github.com/cli/cli/issues/13012)); with the GitHub CLI use
+`gh api repos/<owner>/<repo>/actions/artifacts/<artifact-id>/zip > <file>.tar.gz` instead.
 
 ```sh
 docker load -i cfsolve-docker-win-amd64.tar.gz
