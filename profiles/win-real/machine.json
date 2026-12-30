@@ -31,7 +31,8 @@
  "mediaFeatures": {
   "prefers-color-scheme": "light",
   "color-gamut": "srgb",
-  "dynamic-range": "standard"
+  "dynamic-range": "standard",
+  "prefers-reduced-motion": "reduce"
  },
  "decodingInfo": {
   "{\"type\":\"file\",\"video\":{\"contentType\":\"video/mp4; codecs=\\\"avc1.42E01E\\\"\",\"width\":1920,\"height\":1080,\"bitrate\":2646242,\"framerate\":\"25\"}}": {
