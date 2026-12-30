@@ -33,7 +33,10 @@ CF_LISTEN=127.0.0.1:8080 CF_CONCURRENCY=4 ./target/release/cf-server
 ```
 
 - `CF_LISTEN` — listen address, default `127.0.0.1:8080`.
-- `CF_CONCURRENCY` — maximum simultaneous solves, default available CPU parallelism.
+- `CF_CONCURRENCY` — maximum simultaneous solves, default available CPU parallelism. Each active
+  solve runs in its own blocking thread; `CF_CONCURRENCY=20` allows 20 active solves, so keep it
+  near the real CPU count on small VPS instances (2–3 cores → use 2–3 or leave it unset).
+- `CF_QUEUE` — maximum requests waiting for a solve slot, default `100`; `0` disables waiting.
 - `CF_MACHINE` — optional profile directory applied to every solve, e.g. `profiles/win`. When unset,
   each solve randomly picks one of the available `profiles/{mac,win,linux}` directories (found
   through `CF_PROFILES_DIR`, the current directory, or ancestors of the executable); with no
@@ -47,8 +50,9 @@ Docker images are built per profile with `docker build --build-arg PROFILE=mac .
 single `base` image per architecture; `Dockerfile.profile` only copies the selected profile into it.
 The runtime is distroless nonroot and contains only `cf-server`.
 
-Each solve runs in a blocking worker; the HTTP accept loop stays responsive. When the semaphore is
-full, new solve requests get `429` instead of queueing without a bound.
+Each solve runs in a blocking worker; the HTTP accept loop stays responsive. When all concurrency
+slots are busy, new solve requests wait in a bounded FIFO queue (default 100, `CF_QUEUE`). Only when
+the queue is also full does the server answer `429` (`solve queue limit reached`).
 
 Limits: request bodies up to 1 MiB, `wait` clamped to 1–300 seconds, and a 30 second timeout for
 reading a request.
@@ -236,5 +240,5 @@ wreq-js 3.3.0 details that matter for clearance reuse:
 - Bind to loopback behind your own authenticated reverse proxy. The endpoint fetches arbitrary
   URLs and executes challenge JavaScript; do not expose it as an open proxy.
 - Keep one egress IP per solve. Rotating proxies are supported with `proxy`/`secondary_proxy`.
-- `429` means the local concurrency cap was reached; retry with backoff.
+- `429` means the local bounded queue (active solves + `CF_QUEUE` waiters) is full; retry with backoff.
 - A failed solve returns `ok:false` with an error; it does not poison later solves.

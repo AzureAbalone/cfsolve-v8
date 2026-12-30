@@ -18,6 +18,7 @@ use tokio::sync::Semaphore;
 
 const MAX_BODY: usize = 1 << 20;
 const MAX_WAIT_SECONDS: f64 = 300.0;
+const DEFAULT_QUEUE_LIMIT: usize = 100;
 const READ_TIMEOUT: Duration = Duration::from_secs(30);
 
 #[derive(Deserialize)]
@@ -255,7 +256,30 @@ async fn respond(stream: &mut TcpStream, status: u16, value: &Value) -> std::io:
   stream.shutdown().await
 }
 
-async fn handle(mut stream: TcpStream, permits: Arc<Semaphore>) {
+struct QueueSlot {
+  pending: Arc<AtomicUsize>,
+}
+
+impl Drop for QueueSlot {
+  fn drop(&mut self) {
+    self.pending.fetch_sub(1, Ordering::AcqRel);
+  }
+}
+
+fn reserve_queue_slot(pending: &Arc<AtomicUsize>, limit: usize) -> Option<QueueSlot> {
+  let mut current = pending.load(Ordering::Relaxed);
+  loop {
+    if current >= limit {
+      return None;
+    }
+    match pending.compare_exchange_weak(current, current + 1, Ordering::AcqRel, Ordering::Relaxed) {
+      Ok(_) => return Some(QueueSlot { pending: pending.clone() }),
+      Err(next) => current = next,
+    }
+  }
+}
+
+async fn handle(mut stream: TcpStream, permits: Arc<Semaphore>, queued: Arc<AtomicUsize>, queue_limit: usize) {
   let request = match tokio::time::timeout(READ_TIMEOUT, read_request(&mut stream)).await {
     Ok(Ok(request)) => request,
     Ok(Err(error)) => {
@@ -283,8 +307,19 @@ async fn handle(mut stream: TcpStream, permits: Arc<Semaphore>) {
   let permit = match permits.clone().try_acquire_owned() {
     Ok(permit) => permit,
     Err(_) => {
-      let _ = respond(&mut stream, 429, &error_json("solve concurrency limit reached")).await;
-      return;
+      let Some(slot) = reserve_queue_slot(&queued, queue_limit) else {
+        let _ = respond(&mut stream, 429, &error_json("solve queue limit reached")).await;
+        return;
+      };
+      let permit = permits.clone().acquire_owned().await;
+      drop(slot);
+      match permit {
+        Ok(permit) => permit,
+        Err(_) => {
+          let _ = respond(&mut stream, 500, &error_json("solve semaphore closed")).await;
+          return;
+        }
+      }
     }
   };
   let result = match serde_json::from_str::<SolveRequest>(&body) {
@@ -317,12 +352,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     .ok()
     .and_then(|value| value.parse::<usize>().ok())
     .unwrap_or_else(|| std::thread::available_parallelism().map(|value| value.get()).unwrap_or(2));
+  let queue_limit = std::env::var("CF_QUEUE")
+    .ok()
+    .and_then(|value| value.parse::<usize>().ok())
+    .unwrap_or(DEFAULT_QUEUE_LIMIT);
   let permits = Arc::new(Semaphore::new(concurrency.max(1)));
+  let queued = Arc::new(AtomicUsize::new(0));
   let listener = TcpListener::bind(address).await?;
-  eprintln!("cfsolve server listening on {address} concurrency={concurrency}");
+  eprintln!("cfsolve server listening on {address} concurrency={} queue={queue_limit}", concurrency.max(1));
   loop {
     let (stream, _) = listener.accept().await?;
     let permits = permits.clone();
-    tokio::spawn(async move { handle(stream, permits).await });
+    let queued = queued.clone();
+    tokio::spawn(async move { handle(stream, permits, queued, queue_limit).await });
   }
 }

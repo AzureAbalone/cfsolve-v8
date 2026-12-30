@@ -190,7 +190,8 @@ CF_LISTEN=127.0.0.1:8080 CF_CONCURRENCY=4 ./target/release/cf-server
 ```
 
 Every solve gets its own thread, V8 isolate, cookie jar and identity. `CF_CONCURRENCY` caps
-simultaneous solves (default: available CPU parallelism).
+simultaneous solves (default: available CPU parallelism); extra requests wait in a bounded queue
+(default 100, `CF_QUEUE`) and only get HTTP 429 when that queue is full.
 
 Endpoints:
 

@@ -454,8 +454,9 @@ curl -s -X POST http://127.0.0.1:8080/solve -d '{"url":"https://tools.ozeu.net/"
 curl -s -X POST http://127.0.0.1:8080/solve -d '{"url":"https://dashboard.nonecap.com/signup","sitekey":"0x4AAAAAADkESu5VN02iaX-3","wait":40}'
 ```
 
-- `CF_CONCURRENCY` caps simultaneous solves; each `/solve` takes one permit. When no permit is free
-  the server answers `429`.
+- `CF_CONCURRENCY` caps simultaneous solves; each `/solve` takes one permit (default:
+  `available_parallelism`, so 2–3 on a small VPS). Requests without a permit wait in a bounded queue
+  (`CF_QUEUE`, default 100); only when that queue is full does the server answer `429`.
 - Request fields: `url`, `wait` (1–300 s), `clearance_only` (default true), `proxy`,
   `secondary_proxy`, `country`, `seed`, `synthetic`, `include_body`, `turnstile`, `sitekey`,
   `action`, `cdata`.
@@ -562,7 +563,8 @@ cargo build --release --bin cf-solve
   `passed without checkbox`).
 - No `script error` lines in the log.
 - Parallel server: `cargo build --release --bin cf-server`, then check `/health`, `/solve` (IUAM
-  and Turnstile `sitekey`), and `429` when `CF_CONCURRENCY` is saturated.
+  and Turnstile `sitekey`), queueing with `CF_CONCURRENCY=1 CF_QUEUE=1`, and `429` when that queue
+  is saturated.
 - IUAM / Managed Challenge pages:
   ```sh
   ./target/release/cf-solve https://tools.ozeu.net/ --wait 40 --json
