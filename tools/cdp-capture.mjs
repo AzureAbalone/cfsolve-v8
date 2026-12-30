@@ -78,6 +78,7 @@ class CDP {
 const HOOK_CANVAS = process.env.CF_HOOK_CANVAS === "1";
 const HOOK_LAYOUT = process.env.CF_HOOK_LAYOUT === "1";
 const SYNTH_HTML = process.env.CF_SYNTH_HTML ? readFileSync(process.env.CF_SYNTH_HTML) : null;
+const EXTRA_SOURCE = process.env.CF_EXTRA_SCRIPT ? readFileSync(process.env.CF_EXTRA_SCRIPT, "utf8") : null;
 const LAYOUT_SOURCE = HOOK_LAYOUT ? readFileSync(new URL("./layout-hook.js", import.meta.url), "utf8") : "";
 const hookMain = function cfHookMain() {
   const toB64 = (bytes) => {
@@ -271,6 +272,7 @@ async function main() {
   await cdp.send("Page.enable", {}, sid);
   if (HOOK_CANVAS) await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: HOOK_SOURCE }, sid);
   if (HOOK_LAYOUT) await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: LAYOUT_SOURCE }, sid);
+  if (EXTRA_SOURCE) await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: EXTRA_SOURCE }, sid);
   await cdp.send("Runtime.enable", {}, sid);
   await cdp.send("Network.enable", {}, sid);
   if (SYNTH_HTML) {
@@ -433,11 +435,12 @@ async function main() {
       (async () => {
         try {
           await cdp.send("Debugger.enable", {}, child);
-          if (HOOK_CANVAS || HOOK_LAYOUT) {
+          if (HOOK_CANVAS || HOOK_LAYOUT || EXTRA_SOURCE) {
             try {
               await cdp.send("Page.enable", {}, child);
               if (HOOK_CANVAS) await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: HOOK_SOURCE }, child);
               if (HOOK_LAYOUT) await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: LAYOUT_SOURCE }, child);
+              if (EXTRA_SOURCE) await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: EXTRA_SOURCE }, child);
             } catch (hookError) {
               console.error("iframe hook error", hookError.message);
             }

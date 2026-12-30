@@ -47,6 +47,7 @@ jobs:
           CF_HOOK_CANVAS: "1"
           CF_HOOK_LAYOUT: "1"
           CF_SYNTH_HTML: "tools/synthetic-sitekey.html"
+          CF_EXTRA_SCRIPT: "tools/jsonsnap.js"
         run: bun tools/cdp-capture.mjs https://dashboard.nonecap.com/signup out-synth 7.0
       - uses: actions/upload-artifact@v4
         if: always()
