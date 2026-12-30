@@ -66,10 +66,14 @@ bun scripts/gen-profile.ts                 # ランダムなプラットフォ�
 shape データ）は記録済み Mac プロファイルのままです。同梱の `profiles/win` と `profiles/linux` はこの方法で
 生成したものです。生成したディレクトリは `cf-solve --machine profiles/win` で使います。
 
-`profiles/linux` と `profiles/mac` は Turnstile ウィジェットと IUAM ページの両方で使えます。`profiles/win` は
-IUAM ページは通ります（GitLab で確認）が、Turnstile ウィジェットでは現在 `600010` で拒否されます
-（Mac で記録したフォント・テキスト計測値が Windows Chrome と一致しないため）。Turnstile には
-`profiles/linux` か `profiles/mac` を使ってください（Windows の実プロファイルを記録するまでの間）。
+`profiles/mac`、`profiles/linux`、`profiles/win` は Turnstile と IUAM の両方で使えます。`profiles/win` は
+ハイブリッドな回避策です。`navigator.platform: Win32`、Windows UA-CH、NVIDIA WebGPU の識別情報、
+Microsoft の音声は残しつつ、記録済みの macOS UA と Apple Metal WebGL 文字列を使い、canvas/フォントの
+詳細記録も macOS のままです。以前の Windows UA プロファイルは対話型チャレンジ後に `600010` で拒否されました。
+実 Windows Chrome のキャプチャは Turnstile を通過しますが、レビュー検証で canvas/WebGL/フォントを Windows の
+値に合わせてもなお失敗し、残った決定的な差異は DOM レイアウトプローブでした。このハイブリッドが通るのは、
+macOS UA・Apple WebGL・Mac の canvas/フォントが互いに整合しているためです。生成器も `--platform win` で
+同じハイブリッドを生成します。
 
 ## クイックスタート
 

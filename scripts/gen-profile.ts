@@ -213,9 +213,10 @@ function buildProfile(base: any, browser: any, platform: any, cores: number, mem
   const outerHeight = clamp(innerHeight + platform.chromeHeight, innerHeight + 1, availHeight);
 
   const profile = copy(base);
-  // Cloudflare Turnstile rejects Windows UA strings with 600010 after the interactive
-  // challenge even when the Windows-side fields match real Chrome; keep the recorded
-  // macOS UA/WebGL while presenting a Windows platform/UA-CH/GPU, which passes Turnstile.
+  // The solver's Windows-UA profile was rejected by Turnstile with 600010 after the
+  // interactive challenge. Real Windows Chrome passes; matching canvas/WebGL/fonts to
+  // Windows still leaves a DOM layout probe mismatch, so keep the recorded macOS UA
+  // and WebGL strings to stay consistent with the Mac canvas/font deep recordings.
   profile.userAgent = platform.key === "win" ? WIN_TURNSTILE_UA : browser.userAgent;
   profile.platform = browser.platform;
   profile.languages = languagesFor(browser.language || "en-US");
