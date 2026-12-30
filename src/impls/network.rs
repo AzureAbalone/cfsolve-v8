@@ -428,6 +428,11 @@ pub fn fetch<'s>(scope: &mut v8::PinScope<'s, '_>, args: &v8::FunctionCallbackAr
   if credentials.as_deref() == Some("omit") {
     headers.push(("x-credentials".into(), "omit".into()));
   }
+  if let Some(cache) = dict_string(scope, init, "cache") {
+    if matches!(cache.as_str(), "no-store" | "no-cache" | "reload") {
+      headers.push(("x-cache-mode".into(), cache));
+    }
+  }
   let (label, base) = with(|host| (host.realms[realm as usize].label, host.realms[realm as usize].url.clone()));
   let resolved = crate::impls::location::resolve_url(&base, &url);
   let resolver = v8::PromiseResolver::new(scope).unwrap();
