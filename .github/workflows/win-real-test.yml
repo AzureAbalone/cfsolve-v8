@@ -11,6 +11,9 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
       - name: Install NASM (Windows)
         run: |
           choco install nasm -y --no-progress
