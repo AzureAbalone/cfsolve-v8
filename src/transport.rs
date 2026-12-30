@@ -194,7 +194,7 @@ pub fn headers_for(profile: &Profile, jar: &Jar, request: &Request) -> Vec<(Stri
     }
   };
   let request_header = |name: &str| request.headers.iter().find(|(key, _)| key.eq_ignore_ascii_case(name)).map(|(_, value)| value.clone());
-  let referer = referrer.as_ref().map(|referrer| if site == "cross-site" { format!("{}/", referrer.origin().ascii_serialization()) } else { referrer.to_string() });
+  let referer = if request.context == "worker" { None } else { referrer.as_ref().map(|referrer| if site == "cross-site" { format!("{}/", referrer.origin().ascii_serialization()) } else { referrer.to_string() }) };
   let omit_cookies = request.context == "worker" && request_header("x-credentials").as_deref() == Some("omit");
   let cookie = if omit_cookies { None } else { cookie_header(jar, url.host_str().unwrap_or("")) };
   let language = accept_language(&profile.languages);
@@ -228,9 +228,15 @@ pub fn headers_for(profile: &Profile, jar: &Jar, request: &Request) -> Vec<(Stri
   if let Some(body) = &request.body {
     add("content-length", Some(body.len().to_string()));
   }
-  if request_header("x-cache-mode").is_some() {
-    add("pragma", Some("no-cache".into()));
-    add("cache-control", Some("no-cache".into()));
+  match request_header("x-cache-mode").as_deref() {
+    Some("no-store") => {
+      add("pragma", Some("no-cache".into()));
+      add("cache-control", Some("no-cache".into()));
+    }
+    Some("no-cache") | Some("reload") => {
+      add("cache-control", Some("max-age=0".into()));
+    }
+    _ => {}
   }
   add("sec-ch-ua-platform", hint("sec-ch-ua-platform"));
   add("user-agent", Some(profile.user_agent.clone()));
@@ -244,7 +250,7 @@ pub fn headers_for(profile: &Profile, jar: &Jar, request: &Request) -> Vec<(Stri
   }
   add("sec-ch-ua-mobile", hint("sec-ch-ua-mobile"));
   add("accept", Some(if request.kind == "image" { "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8".into() } else { "*/*".into() }));
-  if request.method != "GET" || request.kind == "fetch" {
+  if (request.method != "GET" && request.method != "HEAD") || (request.kind == "fetch" && site != "same-origin") {
     add("origin", referrer.as_ref().map(|referrer| referrer.origin().ascii_serialization()));
   }
   add("sec-fetch-site", Some(if site == "none" { "same-origin".into() } else { site.into() }));
