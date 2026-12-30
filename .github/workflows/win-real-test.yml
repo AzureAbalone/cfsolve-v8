@@ -1,0 +1,45 @@
+name: win-real-test
+on:
+  workflow_dispatch:
+  push:
+    branches: [probe/win-real-test]
+permissions:
+  contents: read
+jobs:
+  solve:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install NASM (Windows)
+        run: |
+          choco install nasm -y --no-progress
+          echo "C:\Program Files\NASM" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Cache cargo and build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-${{ runner.arch }}-cfsolve-v8-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-cfsolve-v8-
+      - name: Build cf-solve
+        shell: pwsh
+        run: cargo build --release --locked --bin cf-solve
+      - name: Solve with genuine Windows profile
+        shell: pwsh
+        run: |
+          .\target\release\cf-solve.exe https://dashboard.nonecap.com/signup --turnstile --sitekey 0x4AAAAAADkESu5VN02iaX-3 --machine profiles/win-real --wait 40 --json > result.json 2> run.log
+          "EXIT=$LASTEXITCODE" | Out-File -Append run.log
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: win-real-result
+          path: |
+            result.json
+            run.log
+          if-no-files-found: warn

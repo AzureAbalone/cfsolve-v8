@@ -262,6 +262,16 @@ fn default_display(local: &str, ns: Ns) -> &'static str {
   if ns != Ns::Html {
     return "inline";
   }
+  if local == "input" {
+    if let Some(display) = crate::machine::value("inputDisplay").and_then(|value| value.as_str()) {
+      return match display {
+        "block" => "block",
+        "inline" => "inline",
+        "inline-block" => "inline-block",
+        _ => "inline-block",
+      };
+    }
+  }
   match local {
     "head" | "script" | "style" | "title" | "meta" | "link" | "template" | "noscript" | "base" | "datalist" | "param" | "area" | "map" => "none",
     "html" | "body" | "div" | "p" | "form" | "section" | "article" | "aside" | "nav" | "header" | "footer" | "main" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "ul" | "ol" | "dl" | "dd" | "dt" | "pre" | "blockquote" | "figure" | "figcaption" | "hr" | "address" | "fieldset" | "legend" | "details" | "dialog" | "menu" | "center" | "hgroup" | "search" | "picture" => "block",

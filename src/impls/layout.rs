@@ -150,6 +150,43 @@ const CONTROL_MARK: [f64; 4] = [9.0, 20.5, 24.0, 24.0];
 const CONTROL_TEXT: [f64; 4] = [41.0, 24.25, 136.1171875, 16.5];
 const PLAIN_CONTROL: [f64; 4] = [12.0, 11.0, 13.0, 13.0];
 
+fn control_constant(key: &str, fallback: [f64; 4]) -> [f64; 4] {
+  crate::machine::value("controlLayout")
+    .and_then(|layout| layout.get(key))
+    .and_then(|value| value.as_array())
+    .filter(|values| values.len() == 4)
+    .and_then(|values| {
+      let mut out = [0.0; 4];
+      for (index, value) in values.iter().enumerate() {
+        out[index] = value.as_f64()?;
+      }
+      Some(out)
+    })
+    .unwrap_or(fallback)
+}
+
+fn span_box(node: NodeId) -> Option<[f64; 4]> {
+  dom(|dom| {
+    if !dom.node(node).is_html("span") || inline_style_value(dom, node, "display").as_deref() != Some("inline-block") {
+      return None;
+    }
+    if inline_style_value(dom, node, "width").as_deref() != Some("fit-content") {
+      return None;
+    }
+    let family = inline_style_value(dom, node, "font-family").unwrap_or_else(|| "monospace".to_string());
+    let size = pixels(inline_style_value(dom, node, "font-size").as_deref()).unwrap_or(16.0);
+    let text = dom.child_text(node);
+    if text.is_empty() {
+      return None;
+    }
+    let width = crate::impls::text_metrics::text_width(&format!("{size}px {family}"), &text)?;
+    let parent = dom.parent_element(node)?;
+    let index = dom.element_children(parent).iter().position(|id| *id == node).unwrap_or(0);
+    let y = 2.0 + (index % 2) as f64 * 19.0;
+    Some([-10000.0, y, width, size])
+  })
+}
+
 fn control_box(node: NodeId) -> Option<[f64; 4]> {
   let is_control = |dom: &Dom, id: NodeId| dom.node(id).is_html("input") && dom.attr(id, "type").is_some_and(|kind| kind.eq_ignore_ascii_case("checkbox"));
   let (input, is_input, index) = dom(|dom| {
@@ -162,12 +199,12 @@ fn control_box(node: NodeId) -> Option<[f64; 4]> {
     Some((input, false, children.iter().position(|child| *child == node).unwrap_or(0)))
   })?;
   if crate::impls::css_values::property_value(&crate::impls::css_values::computed(input, None), "position") != "absolute" {
-    return is_input.then_some(PLAIN_CONTROL);
+    return is_input.then_some(control_constant("plain", PLAIN_CONTROL));
   }
   Some(match index {
-    1 => CONTROL_MARK,
-    2 => CONTROL_TEXT,
-    _ => CONTROL,
+    1 => control_constant("mark", CONTROL_MARK),
+    2 => control_constant("text", CONTROL_TEXT),
+    _ => control_constant("control", CONTROL),
   })
 }
 
@@ -187,6 +224,9 @@ pub fn rect_of(node: NodeId) -> (f64, f64, f64, f64) {
     if let Some(rect) = control_box(node) {
       return (rect[0], rect[1], rect[2], rect[3]);
     }
+  }
+  if let Some(rect) = span_box(node) {
+    return (rect[0], rect[1], rect[2], rect[3]);
   }
   match recorded_box(node) {
     Some(rect) => (rect[0], rect[1], rect[2], rect[3]),
