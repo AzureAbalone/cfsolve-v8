@@ -306,6 +306,7 @@ async function main() {
     }
   });
   const foReqs = new Map();
+  const foUrls = new Map();
   const armed = new Set();
   let phase = 0;
   let rayId = null;
@@ -430,7 +431,16 @@ async function main() {
       console.log("attached iframe", (info.url ?? "").slice(0, 80));
       cdp.on("Debugger.scriptParsed", (event) => { onScript(child, event); }, child);
       cdp.on("Debugger.paused", (event) => { onPaused(child, event); }, child);
-      cdp.on("Network.requestWillBeSent", (event) => { onRequest(child, event); }, child);
+      cdp.on("Network.requestWillBeSent", (event) => { foUrls.set(`${child}:${event.requestId}`, event.request?.url || ''); onRequest(child, event); }, child);
+      cdp.on("Network.requestWillBeSentExtraInfo", (event) => {
+        try {
+          const url = foUrls.get(`${child}:${event.requestId}`) || '';
+          if (url.includes('/fo/')) {
+            const h = event.headers || {};
+            writeFileSync(join(OUT, `fo-extra-${String(event.requestId).replace(/[^0-9]/g,"")}.json`), JSON.stringify({url, headers:h}, null, 1));
+          }
+        } catch {}
+      }, child);
       cdp.on("Network.loadingFinished", (event) => { onFinished(child, event); }, child);
       (async () => {
         try {
