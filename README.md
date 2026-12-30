@@ -62,8 +62,15 @@ bun scripts/gen-profile.ts                 # random platform -> profiles/generat
 `user-agents` is used only at generation time. Each run copies the full `profiles/mac` bundle and
 overrides the platform-visible fields: UA/UA-CH, `navigator.platform`, hardware, screen/window,
 GPU/WebGL identity, speech voices, and window position. Deep recordings that cannot be synthesized
-(fonts, canvas, audio, WebRTC, shape data) remain from the recorded Mac profile. Use a generated
-directory with `cf-solve --machine profiles/win`.
+(fonts, canvas, audio, WebRTC, shape data) remain from the recorded Mac profile. The checked-in
+`profiles/win` and `profiles/linux` bundles were produced this way. Use a generated directory with
+`cf-solve --machine profiles/win`.
+
+`profiles/mac`, `profiles/linux`, and `profiles/win` pass Turnstile and IUAM pages. The `win`
+profile keeps the Windows `navigator.platform` (`Win32`), UA-CH `platform: Windows`, NVIDIA GPU and
+Microsoft voices, but uses the recorded macOS UA and WebGL strings: Cloudflare currently rejects a
+Windows UA string with `600010` after the interactive challenge even when the other exposed values
+match real Windows Chrome. The generator applies the same hybrid when `--platform win` is used.
 
 ## Docker
 

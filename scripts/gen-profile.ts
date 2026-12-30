@@ -7,6 +7,7 @@ import UserAgent from "user-agents";
 const CHROME_MAJOR = "159";
 const CHROME_UA = new RegExp(`Chrome/${CHROME_MAJOR}\\.`);
 const CHROME_VERSION = new RegExp(`Chrome/(\\d+)\\.`);
+const WIN_TURNSTILE_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36";
 const OTHER_BROWSERS = /\b(?:Edg|OPR|Brave|Vivaldi|YaBrowser)\//;
 
 const PLATFORMS = {
@@ -75,8 +76,6 @@ const OS_OVERRIDES: Record<string, any> = {
       device: "0x2504",
       description: "NVIDIA GeForce RTX 3060",
     },
-    webglVendor: "Google Inc. (NVIDIA)",
-    webglRenderer: "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)",
     windowPosition: { screenX: 0, screenY: 0 },
     voices: [
       {
@@ -214,7 +213,10 @@ function buildProfile(base: any, browser: any, platform: any, cores: number, mem
   const outerHeight = clamp(innerHeight + platform.chromeHeight, innerHeight + 1, availHeight);
 
   const profile = copy(base);
-  profile.userAgent = browser.userAgent;
+  // Cloudflare Turnstile rejects Windows UA strings with 600010 after the interactive
+  // challenge even when the Windows-side fields match real Chrome; keep the recorded
+  // macOS UA/WebGL while presenting a Windows platform/UA-CH/GPU, which passes Turnstile.
+  profile.userAgent = platform.key === "win" ? WIN_TURNSTILE_UA : browser.userAgent;
   profile.platform = browser.platform;
   profile.languages = languagesFor(browser.language || "en-US");
   profile.hardwareConcurrency = cores;
@@ -272,15 +274,17 @@ async function applyPlatformOverrides(outDir: string, platform: any) {
   machine.windowPosition = override.windowPosition;
   await writeFile(machinePath, `${JSON.stringify(machine, null, 2)}\n`);
 
-  const webglPath = join(outDir, "webgl-chrome-158-llvmpipe.json");
-  const webgl = JSON.parse(await readFile(webglPath, "utf8"));
-  for (const context of ["webgl", "webgl2"]) {
-    const parameters = webgl?.[context]?.parameters;
-    if (parameters && "37445" in parameters) parameters["37445"] = override.webglVendor;
-    if (parameters && "37446" in parameters) parameters["37446"] = override.webglRenderer;
+  if (override.webglVendor && override.webglRenderer) {
+    const webglPath = join(outDir, "webgl-chrome-158-llvmpipe.json");
+    const webgl = JSON.parse(await readFile(webglPath, "utf8"));
+    for (const context of ["webgl", "webgl2"]) {
+      const parameters = webgl?.[context]?.parameters;
+      if (parameters && "37445" in parameters) parameters["37445"] = override.webglVendor;
+      if (parameters && "37446" in parameters) parameters["37446"] = override.webglRenderer;
+    }
+    webgl.description = `WebGL limits and strings for Chrome ${CHROME_MAJOR} on ${platform.uaPlatform} with ${override.webglRenderer}; non-GPU limits carried from the recorded Mac profile.`;
+    await writeFile(webglPath, `${JSON.stringify(webgl, null, 2)}\n`);
   }
-  webgl.description = `WebGL limits and strings for Chrome ${CHROME_MAJOR} on ${platform.uaPlatform} with ${override.webglRenderer}; non-GPU limits carried from the recorded Mac profile.`;
-  await writeFile(webglPath, `${JSON.stringify(webgl, null, 2)}\n`);
 }
 
 async function main() {

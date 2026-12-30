@@ -30,6 +30,7 @@ Key files:
 | `src/impls/scripts.rs` | Script loading/execution, `CF_DUMP_SCRIPTS`. |
 | `src/impls/pow.rs`, `worker_thread.rs`, `worker.rs` | Proof-of-work and Web Workers. |
 | `profiles/mac/` | Recorded macOS Chrome 159 profile: `profile.json` (UA, screen, window, languages), `user-agent-data.json`, `machine.json` (time zone, GPU, device limits, window position), `realm-shape.json` (global names), `canvas-chrome-158-linux.json` (font widths), `computed-style-chrome-158.json`, etc. |
+| `profiles/win/`, `profiles/linux/` | Generated from `profiles/mac` by `scripts/gen-profile.ts` (`bun run gen-profile`): platform-visible fields (UA-CH, platform, hardware, screen/window, GPU identity, voices) are overridden, deep recordings (fonts, canvas, audio, WebRTC, shape) stay from the Mac profile. `profiles/win` keeps `Win32`/Windows UA-CH/NVIDIA GPU/Windows voices but uses the macOS UA and Apple WebGL strings, because a Windows UA string is rejected by Turnstile (`600010`) after the interactive challenge. `profiles/linux` and `profiles/win` work for Turnstile and IUAM. |
 | `data/chrome-shape.json` | Recorded interface shapes (prototypes, property order, descriptors). |
 | `tools/` | Analysis tools: `fo_decrypt.py`, `fo_diff.py`, `cdp-capture.py`. |
 | `src/bin/cf-server.rs` | Parallel HTTP server (`GET /health`, `POST /solve`); `CF_LISTEN`, `CF_CONCURRENCY`, `CF_MACHINE`; see `docs/parallel-server.md`. |

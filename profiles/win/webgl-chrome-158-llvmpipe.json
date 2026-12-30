@@ -1,5 +1,5 @@
 {
-  "description": "WebGL limits and strings for Chrome 159 on Windows with ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11); non-GPU limits carried from the recorded Mac profile.",
+  "description": "WebGL limits and strings of Chrome/158.0.0.0 on MacIntel with ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version), from the environment collector.",
   "defaultPowerPreference": "low-power",
   "webgl": {
     "version": "WebGL 1.0 (OpenGL ES 2.0 Chromium)",
@@ -94,8 +94,8 @@
       "36347": 1024,
       "36348": 30,
       "36349": 1024,
-      "37445": "Google Inc. (NVIDIA)",
-      "37446": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      "37445": "Google Inc. (Apple)",
+      "37446": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)"
     },
     "extensionParameters": {
       "EXT_texture_filter_anisotropic": {
@@ -298,8 +298,8 @@
       "37137": 0,
       "37154": 120,
       "37157": 120,
-      "37445": "Google Inc. (NVIDIA)",
-      "37446": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "37445": "Google Inc. (Apple)",
+      "37446": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
       "37447": 0
     },
     "extensionParameters": {
