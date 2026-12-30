@@ -35,6 +35,16 @@ jobs:
           .\target\release\cf-solve.exe https://dashboard.nonecap.com/signup --turnstile --sitekey 0x4AAAAAADkESu5VN02iaX-3 --machine profiles/win-real --wait 40 --json > result.json 2> run.log
           "EXIT=$LASTEXITCODE" | Out-File -Append run.log
           exit 0
+      - name: Capture real Windows Chrome in synthetic sitekey mode
+        if: always()
+        continue-on-error: true
+        shell: pwsh
+        env:
+          HEADED: "1"
+          CF_HOOK_CANVAS: "1"
+          CF_HOOK_LAYOUT: "1"
+          CF_SYNTH_HTML: "tools/synthetic-sitekey.html"
+        run: bun tools/cdp-capture.mjs https://dashboard.nonecap.com/signup out-synth 7.0
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -42,4 +52,5 @@ jobs:
           path: |
             result.json
             run.log
+            out-synth/
           if-no-files-found: warn

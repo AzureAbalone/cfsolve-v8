@@ -77,6 +77,7 @@ class CDP {
 
 const HOOK_CANVAS = process.env.CF_HOOK_CANVAS === "1";
 const HOOK_LAYOUT = process.env.CF_HOOK_LAYOUT === "1";
+const SYNTH_HTML = process.env.CF_SYNTH_HTML ? readFileSync(process.env.CF_SYNTH_HTML) : null;
 const LAYOUT_SOURCE = HOOK_LAYOUT ? readFileSync(new URL("./layout-hook.js", import.meta.url), "utf8") : "";
 const hookMain = function cfHookMain() {
   const toB64 = (bytes) => {
@@ -272,6 +273,12 @@ async function main() {
   if (HOOK_LAYOUT) await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: LAYOUT_SOURCE }, sid);
   await cdp.send("Runtime.enable", {}, sid);
   await cdp.send("Network.enable", {}, sid);
+  if (SYNTH_HTML) {
+    await cdp.send("Fetch.enable", { patterns: [{ urlPattern: TARGET_URL, requestStage: "Request" }] }, sid);
+    cdp.on("Fetch.requestPaused", (params) => {
+      cdp.send("Fetch.fulfillRequest", { requestId: params.requestId, responseCode: 200, responseHeaders: [{ name: "Content-Type", value: "text/html; charset=utf-8" }], body: SYNTH_HTML.toString("base64") }, sid).catch((error) => console.error("fulfill error", error.message));
+    }, sid);
+  }
   await cdp.send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true }, sid);
 
   let foCount = 0;
