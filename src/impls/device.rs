@@ -300,7 +300,8 @@ fn capability_result<'s>(scope: &mut v8::PinScope<'s, '_>, power_efficient: bool
   let power_efficient = boolean(scope, power_efficient);
   let smooth = boolean(scope, smooth);
   let supported = boolean(scope, supported);
-  object_with(scope, &[("powerEfficient", power_efficient), ("smooth", smooth), ("supported", supported)]).into()
+  let key_system_access: v8::Local<'s, v8::Value> = v8::null(scope).into();
+  object_with(scope, &[("powerEfficient", power_efficient), ("smooth", smooth), ("supported", supported), ("keySystemAccess", key_system_access)]).into()
 }
 
 h!(decoding_info(scope, args, rv) {

@@ -262,6 +262,16 @@ fn default_display(local: &str, ns: Ns) -> &'static str {
   if ns != Ns::Html {
     return "inline";
   }
+  if local == "input" {
+    if let Some(display) = crate::machine::value("inputDisplay").and_then(|value| value.as_str()) {
+      return match display {
+        "block" => "block",
+        "inline" => "inline",
+        "inline-block" => "inline-block",
+        _ => "inline-block",
+      };
+    }
+  }
   match local {
     "head" | "script" | "style" | "title" | "meta" | "link" | "template" | "noscript" | "base" | "datalist" | "param" | "area" | "map" => "none",
     "html" | "body" | "div" | "p" | "form" | "section" | "article" | "aside" | "nav" | "header" | "footer" | "main" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "ul" | "ol" | "dl" | "dd" | "dt" | "pre" | "blockquote" | "figure" | "figcaption" | "hr" | "address" | "fieldset" | "legend" | "details" | "dialog" | "menu" | "center" | "hgroup" | "search" | "picture" => "block",
@@ -279,6 +289,21 @@ fn default_display(local: &str, ns: Ns) -> &'static str {
     "ruby" => "ruby",
     "rt" => "ruby-text",
     _ => "inline",
+  }
+}
+
+fn is_generated_pseudo(pseudo: Option<&str>) -> bool {
+  matches!(pseudo.map(str::trim), Some("::before" | ":before" | "::after" | ":after"))
+}
+
+fn pseudo_initial(name: &str) -> Option<&'static str> {
+  match name {
+    "content" => Some("none"),
+    "display" => Some("inline"),
+    "width" | "height" | "inline-size" | "block-size" | "-webkit-logical-width" | "-webkit-logical-height" => Some("auto"),
+    "margin" | "margin-top" | "margin-right" | "margin-bottom" | "margin-left" | "margin-block" | "margin-block-start" | "margin-block-end" | "margin-inline" | "margin-inline-start" | "margin-inline-end" | "-webkit-margin-before" | "-webkit-margin-after" | "-webkit-margin-start" | "-webkit-margin-end" => Some("0px"),
+    "perspective-origin" | "transform-origin" | "-webkit-perspective-origin" | "-webkit-transform-origin" => Some("50% 50%"),
+    _ => None,
   }
 }
 
@@ -357,11 +382,14 @@ pub fn computed(node: NodeId, pseudo: Option<&str>) -> Declarations {
     return declarations;
   }
   let declared = if connected { declared_values(node) } else { HashMap::new() };
+  let pseudo_element = is_generated_pseudo(pseudo);
   let mut items = Vec::with_capacity(recorded.values.len());
   for (name, initial) in &recorded.values {
     let dashed = crate::impls::css::camel_to_dashed(name);
     let value = if !connected {
       String::new()
+    } else if pseudo_element && let Some(value) = pseudo_initial(&dashed) {
+      value.to_string()
     } else if let Some(value) = declared.get(&dashed) {
       value.clone()
     } else if name == "display" {

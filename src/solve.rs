@@ -36,7 +36,16 @@ pub fn solve(options: &Options) -> Result<Outcome, Error> {
   for proxy in options.proxy.iter().chain(&options.secondary_proxy) {
     transport::check_proxy(proxy).map_err(Error::Proxy)?;
   }
-  let machine = machine::load(options.machine.as_deref());
+  let requested_machine = options.machine.as_deref();
+  let turnstile = options.turnstile || options.widget.is_some();
+  let selected_machine = if turnstile { machine::turnstile_profile(requested_machine) } else { requested_machine.map(std::path::Path::to_path_buf) };
+  if turnstile && requested_machine.is_some_and(machine::profile_is_windows) {
+    match selected_machine.as_deref() {
+      Some(path) => eprintln!("profile fallback: Turnstile does not use Windows profiles; using {}", path.display()),
+      None => eprintln!("profile fallback: Turnstile does not use Windows profiles; using embedded mac profile"),
+    }
+  }
+  let machine = machine::load(selected_machine.as_deref());
   machine::enter(machine);
   let seed = options.seed.unwrap_or_else(drift::profile_seed);
   let country = resolve_country(options)?;
@@ -56,6 +65,9 @@ pub fn solve(options: &Options) -> Result<Outcome, Error> {
   }
   if let Some(identity) = session.identity.as_ref() {
     host::log(format!("identity {} {} cores {} GB {}x{} @{}x {} {:?}", identity.gpu, identity.cores, identity.memory, identity.screen.0, identity.screen.1, identity.device_pixel_ratio, identity.time_zone, identity.languages));
+  }
+  if let Some(language) = machine::profile().and_then(|profile| profile.get("languages")).and_then(|languages| languages.as_array()).and_then(|languages| languages.first()).and_then(|language| language.as_str()) {
+    v8::icu::set_default_locale(language);
   }
   initialise_engine(options.v8_flags.as_deref());
   let outgoing = match options.transport {

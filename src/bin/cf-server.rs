@@ -54,7 +54,7 @@ fn default_true() -> bool { true }
 
 static RANDOM_FALLBACK: AtomicUsize = AtomicUsize::new(0);
 
-fn profile_candidates() -> Vec<PathBuf> {
+fn profile_candidates(turnstile: bool) -> Vec<PathBuf> {
   let mut roots = Vec::new();
   if let Ok(root) = std::env::var("CF_PROFILES_DIR") {
     let root = root.trim();
@@ -75,7 +75,7 @@ fn profile_candidates() -> Vec<PathBuf> {
   for root in roots {
     for name in ["mac", "win", "linux"] {
       let path = root.join(name);
-      if path.is_dir() {
+      if path.is_dir() && !(turnstile && cfsolve::profile_is_windows(&path)) {
         let path = path.canonicalize().unwrap_or(path);
         if !candidates.contains(&path) {
           candidates.push(path);
@@ -86,8 +86,8 @@ fn profile_candidates() -> Vec<PathBuf> {
   candidates
 }
 
-fn random_profile() -> Option<PathBuf> {
-  let candidates = profile_candidates();
+fn random_profile(turnstile: bool) -> Option<PathBuf> {
+  let candidates = profile_candidates(turnstile);
   if candidates.is_empty() {
     return None;
   }
@@ -100,14 +100,22 @@ fn random_profile() -> Option<PathBuf> {
   candidates.into_iter().nth(index)
 }
 
-fn selected_profile() -> Option<PathBuf> {
-  if let Ok(machine) = std::env::var("CF_MACHINE") {
+fn selected_profile(turnstile: bool) -> Option<PathBuf> {
+  let selected = if let Ok(machine) = std::env::var("CF_MACHINE") {
     let machine = machine.trim();
     if !machine.is_empty() {
-      return Some(PathBuf::from(machine));
+      Some(PathBuf::from(machine))
+    } else {
+      random_profile(turnstile)
     }
+  } else {
+    random_profile(turnstile)
+  };
+  if turnstile {
+    cfsolve::turnstile_profile(selected.as_deref())
+  } else {
+    selected
   }
-  random_profile()
 }
 
 fn options(request: &SolveRequest) -> Options {
@@ -121,7 +129,8 @@ fn options(request: &SolveRequest) -> Options {
   options.seed = request.seed;
   options.synthetic = request.synthetic;
   options.stop_at_clearance = request.clearance_only;
-  options.machine = selected_profile();
+  let turnstile = request.turnstile || request.sitekey.is_some();
+  options.machine = selected_profile(turnstile);
   if let Some(sitekey) = &request.sitekey {
     let mut widget = TurnstileWidget::new(sitekey.clone());
     if let Some(action) = &request.action {

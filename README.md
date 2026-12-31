@@ -66,15 +66,22 @@ GPU/WebGL identity, speech voices, and window position. Deep recordings that can
 `profiles/win` and `profiles/linux` bundles were produced this way. Use a generated directory with
 `cf-solve --machine profiles/win`.
 
-`profiles/mac`, `profiles/linux`, and `profiles/win` pass Turnstile and IUAM pages. `profiles/win`
-is a hybrid workaround: it keeps `navigator.platform: Win32`, Windows UA-CH, NVIDIA WebGPU
-identity and Microsoft voices, but uses the recorded macOS UA and Apple Metal WebGL strings, and
-its canvas/font deep recordings remain macOS. The solver's earlier Windows-UA profile was rejected
-with `600010` after the interactive challenge. A real Windows Chrome capture passes Turnstile;
-matching canvas/WebGL/fonts to Windows in review testing still failed, with the remaining
-deterministic difference in the DOM layout probe. The hybrid passes because the macOS UA, Apple
-WebGL and Mac canvas/fonts stay mutually consistent. The generator applies the same hybrid when
-`--platform win` is used.
+`profiles/mac` and `profiles/linux` pass Turnstile and IUAM pages. **Turnstile solves do not use
+Windows profiles**: if `--machine`, `CF_MACHINE`, or random selection points at a Windows profile
+(directory `win`/`win-*`, or `profile.json` with Win32/platform Windows), the solver falls back to
+`mac`, then `linux`, then the embedded macOS profile. IUAM and other non-Turnstile solves may still
+use a Windows profile explicitly.
+
+`profiles/win` is an older hybrid workaround: it keeps `navigator.platform: Win32`, Windows
+UA-CH, NVIDIA WebGPU identity and Microsoft voices, but uses the recorded macOS UA and Apple Metal
+WebGL strings, and its canvas/font deep recordings remain macOS. `profiles/win-real` is a retained
+research capture with a genuine Windows Chrome 159 UA/fonts/audio/WebGL identity; a real Windows
+Chrome capture passes Turnstile, but the request-based solver still fails with `600010` on that
+profile. The remaining mismatch is documented in [WIN_REAL_HANDOFF.md](WIN_REAL_HANDOFF.md):
+payload strings, hashes, fonts/audio and API shapes are aligned, while the opaque telemetry blobs
+and randomized DOM layout probes still differ from real Chrome. Turnstile therefore rejects both
+Windows profiles and falls back to the recorded macOS/Linux paths. The generator still applies the
+legacy hybrid when `--platform win` is used.
 
 ## Docker
 
