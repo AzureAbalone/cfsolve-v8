@@ -38,19 +38,21 @@ CF_LISTEN=127.0.0.1:8080 CF_CONCURRENCY=4 ./target/release/cf-server
   near the real CPU count on small VPS instances (2–3 cores → use 2–3 or leave it unset).
 - `CF_QUEUE` — maximum requests waiting for a solve slot, default `100`; `0` disables waiting.
 - `CF_MACHINE` — optional profile directory applied to every solve, e.g. `profiles/linux`. When
-  unset, each solve randomly picks one of the available `profiles/{mac,win,linux}` directories
-  (found through `CF_PROFILES_DIR`, the current directory, or ancestors of the executable); with no
+  unset, each solve randomly picks one of the available `profiles/{mac,win,linux}` directories plus
+  the Android profiles `android-vivo-x200s` and `android-oneplus-pjd110` (found through
+  `CF_PROFILES_DIR`, the current directory, or ancestors of the executable); with no
   profile directory present, the embedded `profiles/mac` profile is used. Each Docker image sets
   this to its bundled profile. For Turnstile requests (`turnstile:true` or a `sitekey`), Windows
   profiles (`win`, `win-*`, or profiles whose `profile.json` identifies Windows) are never used:
   selection and `CF_MACHINE` fall back to `mac`, then `linux`, then the embedded macOS profile.
   Non-Turnstile/IUAM solves may still use an explicitly selected Windows profile.
-- `CF_PROFILES_DIR` — optional root directory containing `mac/`, `win/`, and `linux/` profile
-  directories for unset `CF_MACHINE` random selection. For Turnstile requests the `win` candidate
-  is skipped.
+- `CF_PROFILES_DIR` — optional root directory containing `mac/`, `win/`, `linux/`, and the
+  `android-*` profile directories for unset `CF_MACHINE` random selection. For Turnstile requests
+  the `win` candidate is skipped; both Android profiles work for Turnstile and IUAM solves.
 
 Docker images are built per profile with `docker build --build-arg PROFILE=mac .` (also `win`,
-`linux`); the image entrypoint runs `cf-server` and exposes port `8080`. The builder produces a
+`linux`, `android-vivo-x200s`, `android-oneplus-pjd110`); the image entrypoint runs `cf-server`
+and exposes port `8080`. The builder produces a
 single `base` image per architecture; `Dockerfile.profile` only copies the selected profile into it.
 The runtime is distroless nonroot and contains only `cf-server`.
 

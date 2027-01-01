@@ -66,7 +66,10 @@ GPU/WebGL identity, speech voices, and window position. Deep recordings that can
 `profiles/win` and `profiles/linux` bundles were produced this way. Use a generated directory with
 `cf-solve --machine profiles/win`.
 
-`profiles/mac` and `profiles/linux` pass Turnstile and IUAM pages. **Turnstile solves do not use
+`profiles/mac`, `profiles/linux`, and the real-device Android profiles `profiles/android-vivo-x200s`
+(Chrome 157) and `profiles/android-oneplus-pjd110` (Chrome 158) pass Turnstile and IUAM pages.
+The Android profiles are opt-in with `--machine profiles/android-vivo-x200s` or `CF_MACHINE`, and
+are included in `cf-server` random selection when their directories are present. **Turnstile solves do not use
 Windows profiles**: if `--machine`, `CF_MACHINE`, or random selection points at a Windows profile
 (directory `win`/`win-*`, or `profile.json` with Win32/platform Windows), the solver falls back to
 `mac`, then `linux`, then the embedded macOS profile. IUAM and other non-Turnstile solves may still

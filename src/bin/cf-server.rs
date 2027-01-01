@@ -73,7 +73,7 @@ fn profile_candidates(turnstile: bool) -> Vec<PathBuf> {
 
   let mut candidates = Vec::new();
   for root in roots {
-    for name in ["mac", "win", "linux"] {
+    for name in ["mac", "win", "linux", "android-vivo-x200s", "android-oneplus-pjd110"] {
       let path = root.join(name);
       if path.is_dir() && !(turnstile && cfsolve::profile_is_windows(&path)) {
         let path = path.canonicalize().unwrap_or(path);
