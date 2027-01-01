@@ -60,14 +60,16 @@ pub fn solve(options: &Options) -> Result<Outcome, Error> {
   let identity = options.synthetic.then(|| identity::synthesise(seed, options.allow_gpu_swap, zone.as_deref())).flatten();
   session::enter(Session::on_machine(seed, identity, machine, zone));
   let session = session::current();
+  if let Some(language) = impls::navigator::profile().languages.first() {
+    if v8::icu::get_language_tag() != language.as_str() {
+      v8::icu::set_default_locale(language);
+    }
+  }
   if let Some(cancel) = &options.cancel {
     session.set_cancel(cancel.clone());
   }
   if let Some(identity) = session.identity.as_ref() {
     host::log(format!("identity {} {} cores {} GB {}x{} @{}x {} {:?}", identity.gpu, identity.cores, identity.memory, identity.screen.0, identity.screen.1, identity.device_pixel_ratio, identity.time_zone, identity.languages));
-  }
-  if let Some(language) = machine::profile().and_then(|profile| profile.get("languages")).and_then(|languages| languages.as_array()).and_then(|languages| languages.first()).and_then(|language| language.as_str()) {
-    v8::icu::set_default_locale(language);
   }
   initialise_engine(options.v8_flags.as_deref());
   let outgoing = match options.transport {
